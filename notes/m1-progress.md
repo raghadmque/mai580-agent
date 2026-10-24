@@ -34,3 +34,35 @@ Without a reducer, LangGraph replaces the old value with the new one. The node�
 
 3. Which of your five questions did the model get wrong, and why could it not know the answer? 
 The model got question 5 wrong: “What are the prerequisites of SE 444 at Alfaisal?” The model learned only from public training data, and Alfaisal’s course catalogue is private, so the model never saw the real answer. Instead of saying “I don’t know,” the model invented a confident answer. 
+
+
+## Stage 2 experiment
+
+| # | Question | S1 quality | S1 seconds | S1 tokens | S2 quality | S2 seconds | S2 tokens |
+|---|----------|------------|------------|-----------|------------|------------|-----------|
+| 1 | What is a credit hour? | 5 | 2.0 | 138 | 5 | 3.5 | 576 |
+| 2 | Can I take 21 credits? | 4 | 1.8 | 187 | 3 | 3.4 | 538 |
+| 3 | How is GPA calculated? | 5 | 4.0 | 530 | 3 | 4.0 | 759 |
+| 4 | What happens if I fail a course? | 4 | 2.4 | 276 | 5 | 4.3 | 916 |
+| 5 | What are the prerequisites of SE 444 at Alfaisal? | 1 | 1.1 | 111 | 4 | 3.5 | 608 |
+| 6 | Can I drop a course after week 6? | 4 | 1.3 | 143 | 4 | 3.2 | 587 |
+| 7 | Can I withdraw from a course after week 6? | 4 | 1.6 | 164 | 4 | 3.1 | 502 |
+| 8 | Can I take a course pass/fail? | 4 | 1.7 | 154 | 3 | 3.2 | 532 |
+| 9 | How long does it take to graduate? | 4 | 1.2 | 145 | 3 | 3.1 | 436 |
+| 10 | How many credits do I need to graduate? | 3 | 0.7 | 47 | 3 | 2.8 | 442 |
+| | Total | 38 | 17.8 | 1895 | 37 | 34.1 | 5896 |
+
+Stage 2 took about 1.9 times longer (34.1 vs 17.8 seconds) and used about 3.1 times more tokens (5896 vs 1895).
+
+
+IS THE WORKFLOW WORTH 3 TIMES THE CALLS?
+
+In my test, Stage 2 used about 3.1 times more tokens (5896 vs 1895) and took about 1.9 times longer (34.1 vs 17.8 seconds), while the total quality score stayed almost the same (37 vs 38). The workflow is worth the cost for risky questions about private facts, like the SE 444 prerequisites: Stage 1 invented “SE 443,” while Stage 2 said it could not verify the answer and pointed to the catalogue. For simple general questions, like “What is a credit hour?” or “How is GPA calculated?”, the workflow is not worth the cost, because Stage 1 already answered well and Stage 2 sometimes asked questions back instead of explaining.
+
+REFLECTION 1: WHICH STATE FIELDS DOES REVIEW READ AND WRITE?
+
+The review node reads one field, state[“draft”], which holds the first answer written by the generate node. Review does not read messages or analysis, so review sees only the draft and the rewrite instruction. Review writes one field, messages, by returning {“messages”: [AIMessage(final)]}. The add_messages reducer adds this final answer to the end of the conversation, so the student sees the reviewed answer and never sees the draft.
+
+REFLECTION 2: ONE REQUEST WHERE THE FIXED PATH IS WRONG
+
+A simple greeting like “Hi” or “Thanks” is a request where the fixed path is wrong. The agent still runs all 3 nodes: analyze restates the greeting and lists facts, generate writes a draft, and review rewrites the draft. This means 3 model calls and about 3 times the tokens for a reply that needs one short sentence. A better design sends greetings straight to a simple reply node, and Stage 3 (conditional routing) adds this kind of choice.
