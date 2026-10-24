@@ -9,3 +9,7 @@ def build_graph():
     builder.add_edge(START, "model")
     builder.add_edge("model", END)
     return builder.compile()
+
+
+if __name__ == "__main__":
+    print(build_graph().get_graph().draw_mermaid())
