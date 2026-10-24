@@ -9,7 +9,9 @@ Experiment results
 
 #	Question	Agent answer (short)	Correct?	Invented?
 1	What is a prerequisite course? | class that a student must complete successfully before enrolling in new course | yes | no 
+
 2   How is GPA calculated on a 4.0 scale?| Grade Point Average multiplying those grade points by the number of credit hours for each course | yes | no
+
 3	What is the difference between dropping and withdrawing from a course?| student decides to discontinue a class, and they often have different implications regarding grades, transcripts, and financial responsibilities | yes | no			
 
 4	How many credit hours is a full-time load? | 12 to 15 credit hours per semester |	yes | no 		
