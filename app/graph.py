@@ -1,10 +1,11 @@
-"""build_graph(): all the wiring lives here. You write this file."""
 from langgraph.graph import StateGraph, START, END
-
-from app.nodes import call_model
 from app.state import State
+from app.nodes import call_model
 
 
 def build_graph():
-    # Stage 1: add the "model" node, connect START -> model -> END, then compile.
-    raise NotImplementedError("Stage 1: write the wiring")
+    builder = StateGraph(State)
+    builder.add_node("model", call_model)
+    builder.add_edge(START, "model")
+    builder.add_edge("model", END)
+    return builder.compile()
