@@ -1,0 +1,20 @@
+{"text": "Can I withdraw from a course after week 10?", "intent": "policy"}
+{"text": "What is the attendance rule for missing classes?", "intent": "policy"}
+{"text": "What are the prerequisites of SE 444?", "intent": "course_info"}
+{"text": "How many credits is MATH 201?", "intent": "course_info"}
+{"text": "What is my GPA if I got A in 3 credits and B in 4?", "intent": "gpa"}
+{"text": "Convert my grades A, B+, B to a GPA.", "intent": "gpa"}
+{"text": "Which courses should I take next semester as a second-year SE student?", "intent": "planning"}
+{"text": "Can you help me plan my courses to graduate in 4 years?", "intent": "planning"}
+{"text": "Hi, how are you?", "intent": "other"}
+{"text": "Thanks for your help!", "intent": "other"}
+{"text": "If my GPA drops below 2.0, will I be dismissed?", "intent": "policy"}
+{"text": "Can I retake SE 444 if I got a D?", "intent": "policy"}
+{"text": "Is there a limit on how many courses I can take in summer?", "intent": "policy"}
+{"text": "is ai 301 hard lol", "intent": "course_info"}
+{"text": "ما هي متطلبات مقرر SE 444؟", "intent": "course_info"}
+{"text": "I got B in 3 credits and C in 3 credits. What is my average?", "intent": "gpa"}
+{"text": "What grade do I need in my last course to finish with a 3.0?", "intent": "gpa"}
+{"text": "I finished SE 301. What should I take after it?", "intent": "planning"}
+{"text": "Should I take AI 301 or SE 444 next term?", "intent": "planning"}
+{"text": "Where is the registrar office?", "intent": "other"}

@@ -70,3 +70,61 @@ The review node reads one field, state[“draft”], which holds the first answe
 REFLECTION 2: ONE REQUEST WHERE THE FIXED PATH IS WRONG
 
 A simple greeting like “Hi” or “Thanks” is a request where the fixed path is wrong. The agent still runs all 3 nodes: analyze restates the greeting and lists facts, generate writes a draft, and review rewrites the draft. This means 3 model calls and about 3 times the tokens for a reply that needs one short sentence. A better design sends greetings straight to a simple reply node, and Stage 3 (conditional routing) adds this kind of choice.
+
+
+## Stage 3 graph diagram
+
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+        __start__([<p>__start__</p>]):::first
+        classify(classify)
+        answer_policy(answer_policy)
+        answer_course(answer_course)
+        answer_gpa(answer_gpa)
+        answer_general(answer_general)
+        __end__([<p>__end__</p>]):::last
+        __start__ --> classify;
+        classify -. &nbsp;course_info&nbsp; .-> answer_course;
+        classify -. &nbsp;other&nbsp; .-> answer_general;
+        classify -. &nbsp;gpa&nbsp; .-> answer_gpa;
+        classify -. &nbsp;policy&nbsp; .-> answer_policy;
+        answer_course --> __end__;
+        answer_general --> __end__;
+        answer_gpa --> __end__;
+        answer_policy --> __end__;
+        classDef default fill:#f2f0ff,line-height:1.2
+        classDef first fill-opacity:0
+        classDef last fill:#bfb6fc
+
+
+# Write 20 requests and label the correct intent yourself (eval/routing.jsonl).      
+Accuracy: 20 of 20 = 100 %
+
+Confusion table (rows = expected, columns = predicted)
+| expected \ predicted | policy | course_info | gpa | planning | other |
+|---|---|---|---|---|---|
+| policy | 5 | 0 | 0 | 0 | 0 |
+| course_info | 0 | 5 | 0 | 0 | 0 |
+| gpa | 0 | 0 | 4 | 0 | 0 |
+| planning | 0 | 0 | 0 | 3 | 0 |
+| other | 0 | 0 | 0 | 0 | 3 |  
+
+
+After changing to hard 
+
+Accuracy: 20 of 20 = 100 %
+
+Confusion table (rows = expected, columns = predicted)
+| expected \ predicted | policy | course_info | gpa | planning | other |
+|---|---|---|---|---|---|
+| policy | 5 | 0 | 0 | 0 | 0 |
+| course_info | 0 | 4 | 0 | 0 | 0 |
+| gpa | 0 | 0 | 4 | 0 | 0 |
+| planning | 0 | 0 | 0 | 4 | 0 |
+| other | 0 | 0 | 0 | 0 | 3 |
+
+almost the same 

@@ -1,0 +1,125 @@
+{
+  "accuracy": 1.0,
+  "results": [
+    {
+      "text": "Can I withdraw from a course after week 10?",
+      "expected": "policy",
+      "predicted": "policy",
+      "correct": true
+    },
+    {
+      "text": "What is the attendance rule for missing classes?",
+      "expected": "policy",
+      "predicted": "policy",
+      "correct": true
+    },
+    {
+      "text": "What are the prerequisites of SE 444?",
+      "expected": "course_info",
+      "predicted": "course_info",
+      "correct": true
+    },
+    {
+      "text": "How many credits is MATH 201?",
+      "expected": "course_info",
+      "predicted": "course_info",
+      "correct": true
+    },
+    {
+      "text": "What is my GPA if I got A in 3 credits and B in 4?",
+      "expected": "gpa",
+      "predicted": "gpa",
+      "correct": true
+    },
+    {
+      "text": "Convert my grades A, B+, B to a GPA.",
+      "expected": "gpa",
+      "predicted": "gpa",
+      "correct": true
+    },
+    {
+      "text": "Which courses should I take next semester as a second-year SE student?",
+      "expected": "planning",
+      "predicted": "planning",
+      "correct": true
+    },
+    {
+      "text": "Can you help me plan my courses to graduate in 4 years?",
+      "expected": "planning",
+      "predicted": "planning",
+      "correct": true
+    },
+    {
+      "text": "Hi, how are you?",
+      "expected": "other",
+      "predicted": "other",
+      "correct": true
+    },
+    {
+      "text": "Thanks for your help!",
+      "expected": "other",
+      "predicted": "other",
+      "correct": true
+    },
+    {
+      "text": "If my GPA drops below 2.0, will I be dismissed?",
+      "expected": "policy",
+      "predicted": "policy",
+      "correct": true
+    },
+    {
+      "text": "Can I retake SE 444 if I got a D?",
+      "expected": "policy",
+      "predicted": "policy",
+      "correct": true
+    },
+    {
+      "text": "Is there a limit on how many courses I can take in summer?",
+      "expected": "policy",
+      "predicted": "policy",
+      "correct": true
+    },
+    {
+      "text": "is ai 301 hard lol",
+      "expected": "course_info",
+      "predicted": "course_info",
+      "correct": true
+    },
+    {
+      "text": "\u0645\u0627 \u0647\u064a \u0645\u062a\u0637\u0644\u0628\u0627\u062a \u0645\u0642\u0631\u0631 SE 444\u061f",
+      "expected": "course_info",
+      "predicted": "course_info",
+      "correct": true
+    },
+    {
+      "text": "I got B in 3 credits and C in 3 credits. What is my average?",
+      "expected": "gpa",
+      "predicted": "gpa",
+      "correct": true
+    },
+    {
+      "text": "What grade do I need in my last course to finish with a 3.0?",
+      "expected": "gpa",
+      "predicted": "gpa",
+      "correct": true
+    },
+    {
+      "text": "I finished SE 301. What should I take after it?",
+      "expected": "planning",
+      "predicted": "planning",
+      "correct": true
+    },
+    {
+      "text": "Should I take AI 301 or SE 444 next term?",
+      "expected": "planning",
+      "predicted": "planning",
+      "correct": true
+    },
+    {
+      "text": "Where is the registrar office?",
+      "expected": "other",
+      "predicted": "other",
+      "correct": true
+    }
+  ]
+}

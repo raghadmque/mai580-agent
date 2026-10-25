@@ -9,3 +9,4 @@ class State(TypedDict, total=False):
 
     analysis: str      # Stage 2: what the user is really asking
     draft: str         # Stage 2: first answer before review
+    intent: str
