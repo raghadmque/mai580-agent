@@ -1,3 +1,4 @@
+# Stage 1
 graph TD;
 start([<p>start</p>]):::first
 model(model)
@@ -72,7 +73,7 @@ REFLECTION 2: ONE REQUEST WHERE THE FIXED PATH IS WRONG
 A simple greeting like “Hi” or “Thanks” is a request where the fixed path is wrong. The agent still runs all 3 nodes: analyze restates the greeting and lists facts, generate writes a draft, and review rewrites the draft. This means 3 model calls and about 3 times the tokens for a reply that needs one short sentence. A better design sends greetings straight to a simple reply node, and Stage 3 (conditional routing) adds this kind of choice.
 
 
-## Stage 3 graph diagram
+# Stage 3 graph diagram
 
 ---
 config:
@@ -101,7 +102,7 @@ graph TD;
         classDef last fill:#bfb6fc
 
 
-# Write 20 requests and label the correct intent yourself (eval/routing.jsonl).      
+### Write 20 requests and label the correct intent yourself (eval/routing.jsonl).      
 Accuracy: 20 of 20 = 100 %
 
 Confusion table (rows = expected, columns = predicted)
@@ -129,7 +130,7 @@ Confusion table (rows = expected, columns = predicted)
 
 almost the same 
 
-# REFFLECTIONS:
+### REFFLECTIONS:
 
 REFLECTION 1: WHY IS A STRUCTURED-OUTPUT CLASSIFIER SAFER?
 
@@ -140,7 +141,7 @@ REFLECTION 2: WHICH REQUESTS BELONG TO TWO INTENTS, AND WHAT SHOULD THE ROUTER D
 Some requests mix two intents. “If my GPA drops below 2.0, will I be dismissed?” mentions GPA but asks about a probation rule, so it sits between gpa and policy. “Can I retake SE 444 if I got a D?” names a specific course but asks about a retake rule, so it sits between course_info and policy. The router should pick the intent that matches what the student wants to do, not the words they use, so both examples go to policy. A better design adds a confidence score or a second label, and sends unclear requests to a node that asks the student a short clarifying question or answers both parts
 
 
-## Stage 4 graph diagram
+# Stage 4 graph diagram
 ---
 config:
   flowchart:
@@ -169,7 +170,7 @@ graph TD;
         classDef first fill-opacity:0
         classDef last fill:#bfb6fc
 
-## Stage 4 experiment
+# Stage 4 experiment
 
 | # | Question | Stage 1 answer | Stage 4 tool used | Stage 4 answer | Correct now? |
 |---|----------|----------------|-------------------|----------------|--------------|
@@ -195,7 +196,7 @@ Tools called: get_course (SE 444) and check_prerequisites (SE 444, completed SE 
  
 What went wrong: Nothing went wrong in this run. The model called both tools at once in one round, because check_prerequisites did not need the result of get_course: the student's completed courses were already in the question. The final answer was correct: the student is missing CS 220. The one-round limit only breaks a request where the second tool needs the first tool's result.
 
-# REFFLECTIONS:
+### REFFLECTIONS:
 
 REFLECTION 1: REWRITE ONE TOOL DOCSTRING BADLY. DOES TOOL SELECTION CHANGE?
 
