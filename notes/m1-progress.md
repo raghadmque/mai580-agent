@@ -129,7 +129,7 @@ Confusion table (rows = expected, columns = predicted)
 
 almost the same 
 
-REFFLECTIONS:
+# REFFLECTIONS:
 
 REFLECTION 1: WHY IS A STRUCTURED-OUTPUT CLASSIFIER SAFER?
 
@@ -138,3 +138,75 @@ A structured-output classifier forces the model to fill in a form whose intent b
 REFLECTION 2: WHICH REQUESTS BELONG TO TWO INTENTS, AND WHAT SHOULD THE ROUTER DO?
 
 Some requests mix two intents. “If my GPA drops below 2.0, will I be dismissed?” mentions GPA but asks about a probation rule, so it sits between gpa and policy. “Can I retake SE 444 if I got a D?” names a specific course but asks about a retake rule, so it sits between course_info and policy. The router should pick the intent that matches what the student wants to do, not the words they use, so both examples go to policy. A better design adds a confidence score or a second label, and sends unclear requests to a node that asks the student a short clarifying question or answers both parts
+
+
+## Stage 4 graph diagram
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+        __start__([<p>__start__</p>]):::first
+        classify(classify)
+        answer_policy(answer_policy)
+        answer_general(answer_general)
+        agent(agent)
+        tools(tools)
+        final_answer(final_answer)
+        __end__([<p>__end__</p>]):::last
+        __start__ --> classify;
+        agent -.-> __end__;
+        agent -.-> tools;
+        classify -. &nbsp;course_info&nbsp; .-> agent;
+        classify -. &nbsp;other&nbsp; .-> answer_general;
+        classify -. &nbsp;policy&nbsp; .-> answer_policy;
+        tools --> final_answer;
+        answer_general --> __end__;
+        answer_policy --> __end__;
+        final_answer --> __end__;
+        classDef default fill:#f2f0ff,line-height:1.2
+        classDef first fill-opacity:0
+        classDef last fill:#bfb6fc
+
+## Stage 4 experiment
+
+| # | Question | Stage 1 answer | Stage 4 tool used | Stage 4 answer | Correct now? |
+|---|----------|----------------|-------------------|----------------|--------------|
+| 1 | What are the prerequisites of SE 444? | Asked which university; no answer | get_course | SE 301 and CS 220 | Yes |
+| 2 | How many credits is AI 350? | Said it has no access to the catalogue; no answer | get_course | 3 credits | Yes |
+| 3 | Which semester is SE 401 offered? | Asked which university; no answer | get_course | Fall | Yes |
+| 4 | What is my GPA if I got A in 3 credits and B+ in 4 credits? | About 3.6, using B+ = 3.3 | calculate_gpa | 3.71, using B+ = 3.5 | Yes |
+| 5 | I got B in 3 credits and C in 3 credits. What is my GPA? | 2.5 | calculate_gpa | 2.5 | Yes |
+ 
+Correct with Stage 1: 1 of 5
+ 
+Correct with Stage 4: 5 of 5
+ 
+Correct answers from data/catalogue.json: SE 444 needs SE 301 and CS 220. AI 350 has 3 credits. SE 401 is offered in Fall. GPA for A (3) and B+ (4) is 3.71. GPA for B (3) and C (3) is 2.5.
+ 
+In this run, Stage 1 did not invent course facts. It asked which university or said it had no catalogue, so it gave no usable answer. For question 4, Stage 1 used a different grade scale (B+ = 3.3) and got 3.6, while the tool uses B+ = 3.5 from the POINTS table and got 3.71. The tool is consistent, but its scale must match the university's official scale.
+ 
+### Two-round request
+ 
+Question: "Look up SE 444 and tell me if I can take it. I completed SE 301 and CS 102."
+ 
+Tools called: get_course (SE 444) and check_prerequisites (SE 444, completed SE 301 and CS 102), both in the same round.
+ 
+What went wrong: Nothing went wrong in this run. The model called both tools at once in one round, because check_prerequisites did not need the result of get_course: the student's completed courses were already in the question. The final answer was correct: the student is missing CS 220. The one-round limit only breaks a request where the second tool needs the first tool's result.
+
+# REFFLECTIONS:
+
+REFLECTION 1: REWRITE ONE TOOL DOCSTRING BADLY. DOES TOOL SELECTION CHANGE?
+
+The model chooses a tool only from its name and docstring, so the docstring works like the label on a button. When I change the get_course docstring to “Does stuff.”, the model has less to go on and may skip the tool, pick the wrong tool, or answer from memory instead. Clear docstrings that say what the tool does and what to send in lead to correct tool calls.
+
+To test: change the get_course docstring to “””Does stuff.”””, run python inspect_stage04.py, and check whether the TOOL CALLED line still shows get_course. Then put the good docstring back.
+
+REFLECTION 2: WHY TEST TOOLS WITHOUT THE LLM?
+
+The tools are normal Python functions, so their results are exact and repeatable: A in 3 credits and C in 3 credits always gives 3.0. Testing them without the model gives fast, free tests that check the code itself, not the model’s choices. If a later answer is wrong, these tests tell you whether the fault sits in the tool or in the model’s decision.
+
+REFLECTION 3: WHAT DID THE TWO-ROUND REQUEST EXPOSE?
+
+The graph allows only one round of tools: agent, then tools, then final_answer, with no way back to the agent. In my run, the SE 444 question still worked, because the model called both tools at once and neither needed the other’s result. A request where the second tool needs the first tool’s output, like checking each prerequisite of AI 350, fails, because the agent never sees the first result before deciding the next step. Stage 5 fixes this with a loop from tools back to the agent.

@@ -68,3 +68,16 @@ def answer_gpa(state: State) -> dict:
 
 def answer_general(state: State) -> dict:
     return answer_with("You are a friendly academic advisor. Answer briefly.", state)
+
+from app.tools import TOOLS
+
+model_with_tools = model.bind_tools(TOOLS)
+
+
+def agent(state: State) -> dict:
+    system = SystemMessage("You are an academic advisor. Use tools for course facts and arithmetic.")
+    return {"messages": [model_with_tools.invoke([system] + state["messages"])]}
+
+
+def final_answer(state: State) -> dict:
+    return {"messages": [model.invoke(state["messages"])]}
