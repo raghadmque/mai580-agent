@@ -29,4 +29,25 @@ def check_prerequisites(code: str, completed: list[str]) -> dict:
     return {"eligible": not missing, "missing": missing}
 
 
-TOOLS = [calculate_gpa, get_course, check_prerequisites]
+
+
+@tool
+def get_timetable(semester: str) -> list:
+    """List the courses offered in a semester ("Fall" or "Spring"), with code, title, and credits."""
+    semester = semester.strip().capitalize()
+    return [
+        {"code": code, "title": c["title"], "credits": c["credits"]}
+        for code, c in CATALOGUE.items()
+        if semester in c["offered"]
+    ]
+
+@tool
+def find_eligible_courses(completed: list[str]) -> list:
+    """List every course a student may register for now, given the course codes they completed."""
+    return [
+        code
+        for code, c in CATALOGUE.items()
+        if code not in completed and all(p in completed for p in c["prerequisites"])
+    ]
+
+TOOLS = [calculate_gpa, get_course, check_prerequisites, get_timetable, find_eligible_courses]

@@ -161,7 +161,7 @@ graph TD
 ```
 
 
-# Stage 4 experiment
+## Stage 4 experiment
 
 | # | Question | Stage 1 answer | Stage 4 tool used | Stage 4 answer | Correct now? |
 |---|----------|----------------|-------------------|----------------|--------------|
@@ -202,3 +202,79 @@ The tools are normal Python functions, so their results are exact and repeatable
 REFLECTION 3: WHAT DID THE TWO-ROUND REQUEST EXPOSE?
 
 The graph allows only one round of tools: agent, then tools, then final_answer, with no way back to the agent. In my run, the SE 444 question still worked, because the model called both tools at once and neither needed the other’s result. A request where the second tool needs the first tool’s output, like checking each prerequisite of AI 350, fails, because the agent never sees the first result before deciding the next step. Stage 5 fixes this with a loop from tools back to the agent.
+
+
+# Stage 5
+## Stage 5 diagrams: my graph vs prebuilt
+### My Stage 5 graph
+ 
+```mermaid
+graph TD
+    START([START]) --> classify{classify}
+    classify -- policy --> answer_policy[answer_policy]
+    classify -- other --> answer_general[answer_general]
+    classify -- course_info --> agent[agent]
+    classify -- gpa --> agent
+    classify -- planning --> agent
+    agent -- tool call --> tools[[tools]]
+    tools -- result --> agent
+    agent -- no tool call --> END([END])
+    answer_policy --> END
+    answer_general --> END
+```
+ 
+### Prebuilt agent
+ 
+```mermaid
+graph TD
+    START([START]) --> model[model]
+    model -- tool call --> tools[[tools]]
+    tools -- result --> model
+    model -- no tool call --> END([END])
+```
+ 
+My Stage 5 graph and the prebuilt agent share the same reason, act, observe loop: the model calls tools, the tools node runs them, and control goes back to the model until it answers without a tool call. The prebuilt agent has only 2 nodes (the model and tools), while my graph adds a classify step that routes policy questions and greetings to simple answer nodes. Without that router, the prebuilt agent sends every request to the tool-using model, even "Hi," which costs more tokens for simple messages.
+ 
+## Stage 5 experiment: 10 multi-step requests
+ 
+| # | Request | Intent | S4 tool calls | S4 tokens | S4 success | S5 tool calls | S5 tokens | S5 success |
+|---|---------|--------|---------------|-----------|------------|---------------|-----------|------------|
+| 1 | Look up AI 350, then check each of its prerequisites (completed CS 201, STAT 220) | course_info | 2 | 685 | No | 2 | 927 | No |
+| 2 | Look up SE 444 and tell me if I can take it (completed SE 301, CS 102) | course_info | 2 | 662 | Yes | 2 | 909 | Yes |
+| 3 | Which Fall courses can I take now? (completed CS 101, CS 102, MATH 101) | planning | 0 | 256 | No | 2 | 1499 | Yes |
+| 4 | What do I need before SE 490, and which can I take now? (completed CS 101, CS 102, SE 201) | course_info | 2 | 762 | Yes | 2 | 960 | Yes |
+| 5 | Which courses can I take next, and how many credits is each? (completed CS 101, CS 102) | planning | 0 | 254 | No | 5 | 1418 | Yes |
+| 6 | Compare the credits of SE 444 and AI 301, and which is offered in Spring | course_info | 2 | 656 | Yes | 2 | 880 | Yes |
+| 7 | Grades A in CS 201, B in MATH 201: look up credits and compute GPA | gpa | 2 | 747 | Yes | 3 | 1331 | Yes |
+| 8 | Is SE 320 offered in Fall? If not, list Fall courses I can take (completed SE 201, CS 102) | planning | 0 | 277 | No | 3 | 1889 | Yes |
+| 9 | Which prerequisites of AI 301 am I missing? (completed CS 101, MATH 101) | course_info | 2 | 669 | Yes | 2 | 884 | Yes |
+| 10 | List the Spring timetable, then which of those I can take (completed CS 101, CS 102, CS 201, MATH 101) | planning | 0 | 248 | No | 2 | 1417 | No |
+| | Total | | 12 | 5216 | 5 of 10 | 25 | 12114 | 8 of 10 |
+ 
+Stage 5 solved 8 of 10 requests, compared with 5 of 10 for Stage 4. It used about 2.1 times more tool calls (25 vs 12) and about 2.3 times more tokens (12114 vs 5216).
+ 
+Notes on the results:
+ 
+- Requests 3, 5, 8, and 10 were classified as planning. In Stage 4, planning went to answer_general with no tools, so the model invented courses that do not exist in the catalogue (CS 202, SE 310, SE 330) or asked for the timetable. In Stage 5, planning goes to the tool agent, so these requests used real catalogue data.
+- Request 7: Stage 4 looked up both courses but could not call calculate_gpa in a second round, so the model did the GPA math itself. It got 3.5, which is correct, but by luck. Stage 5 looked up both courses, then called calculate_gpa, which is the reliable path.
+- Request 1 failed in both stages. The agent looked up AI 350 and checked AI 350 itself, but never checked each prerequisite (AI 301 and MATH 210). The loop allows more steps, but the model chose to stop early. Correct answer: AI 301 yes, MATH 210 no (missing MATH 101).
+- Request 10 failed in Stage 5. The timetable part was correct, but the list of courses I can take mixed in CS 310 and STAT 220, which are offered only in Fall. The model did not intersect the two tool results correctly. Correct answer: CS 220, MATH 201, MATH 210, SE 201, SE 301.
+- Request 8: the answer listed CS 101 as a Fall option, because I did not list CS 101 as completed. The tool does not know that CS 102 implies CS 101 was done.
+ 
+### Unnecessary tool calls
+ 
+Request 5 used 5 tool calls: find_eligible_courses once, then get_course 4 times, once for each eligible course, to get its credits. These 4 extra calls happened because find_eligible_courses returns only course codes, not credits. If the tool returned code, title, and credits, like get_timetable does, the agent would need 1 call instead of 5, and fewer tokens. So the extra calls come from the tool design, not from the loop itself.
+
+
+### REFFLECTIONS:
+WHICH SINGLE EDGE TURNED THE WORKFLOW INTO AN AGENT?
+
+The edge builder.add_edge(“tools”, “agent”) turned the workflow into an agent. In Stage 4, tools went to final_answer, so the path was fixed: one tool round, then stop. Sending tools back to agent creates a loop, so the model reads each tool result and decides whether to call another tool or answer. In my experiment, this let request 7 look up two courses and then call calculate_gpa, which Stage 4 could not do.
+
+WHAT SHOULD HAPPEN WHEN THE STEP BUDGET RUNS OUT MID-TASK?
+
+The agent should stop cleanly instead of crashing, and tell the student it could not finish. My safe_invoke function catches GraphRecursionError and replies “I could not finish this request within my step budget.” A better version would also share what it found before stopping, such as the courses it already looked up, and suggest a simpler or narrower question. The student should never get a half-made answer presented as complete.
+
+IS RECURSION_LIMIT A COST CONTROL, A SAFETY CONTROL, OR BOTH?
+
+Both. Every step calls the model and costs tokens, and my Stage 5 runs already used about 2.3 times more tokens than Stage 4, so a cap stops a confused agent from looping and spending without limit. It is also a safety control, because it limits how many actions an agent takes on its own, which matters more once tools write to the world, like registering a student for a course. A fixed step count does not judge whether each step is useful, so it works best together with other checks, such as human approval for actions that change data.
