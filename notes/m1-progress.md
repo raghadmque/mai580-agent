@@ -1,10 +1,9 @@
 # Stage 1
-graph TD;
-start([<p>start</p>]):::first
-model(model)
-end([<p>end</p>]):::last
-start --> model;
-model --> end;
+```mermaid
+graph TD
+    START([START]) --> model[model]
+    model --> END([END])
+```
 
 ## Stage 1 experiment results
  
