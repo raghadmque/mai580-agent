@@ -128,3 +128,13 @@ Confusion table (rows = expected, columns = predicted)
 | other | 0 | 0 | 0 | 0 | 3 |
 
 almost the same 
+
+REFFLECTIONS:
+
+REFLECTION 1: WHY IS A STRUCTURED-OUTPUT CLASSIFIER SAFER?
+
+A structured-output classifier forces the model to fill in a form whose intent box only accepts one of 5 fixed labels: policy, course_info, gpa, planning, or other. If the model wrote the label as free text, it might reply “This looks like a GPA question!”, “GPA”, or “grade_calc”, and none of these match a key in the routing dictionary in add_conditional_edges. An unmatched key makes the graph crash or send the request down no branch at all. With structured output, the router always receives a valid label, so every request reaches an answer node. In my test, all 20 requests came back with a valid label, including the casual and the Arabic ones.
+
+REFLECTION 2: WHICH REQUESTS BELONG TO TWO INTENTS, AND WHAT SHOULD THE ROUTER DO?
+
+Some requests mix two intents. “If my GPA drops below 2.0, will I be dismissed?” mentions GPA but asks about a probation rule, so it sits between gpa and policy. “Can I retake SE 444 if I got a D?” names a specific course but asks about a retake rule, so it sits between course_info and policy. The router should pick the intent that matches what the student wants to do, not the words they use, so both examples go to policy. A better design adds a confidence score or a second label, and sends unclear requests to a node that asks the student a short clarifying question or answers both parts
