@@ -1,4 +1,6 @@
 # Stage 1
+## Stage 1 graph diagram
+
 ```mermaid
 graph TD
     START([START]) --> model[model]
@@ -28,8 +30,7 @@ Confident but invented: 1 of 5
  
 The agent forgets my name between two runs, because each run starts with a new, empty state. Stage 6 (short-term memory) fixes this.
 
-
-Reflections:
+### REFFLECTIONS:
 1. Why does the node return {"messages": [reply]} and not the full message list?
 The add_messages reducer adds the new reply to the end of the history for you. The node only needs to hand back the new part, so the node returns the reply alone. Returning the full list would add every message a second time and fill the history with copies.
 
@@ -39,6 +40,17 @@ Without a reducer, LangGraph replaces the old value with the new one. The node�
 3. Which of your five questions did the model get wrong, and why could it not know the answer? 
 The model got question 5 wrong: “What are the prerequisites of SE 444 at Alfaisal?” The model learned only from public training data, and Alfaisal’s course catalogue is private, so the model never saw the real answer. Instead of saying “I don’t know,” the model invented a confident answer. 
 
+
+# Stage 2 
+## Stage 2 graph diagram
+ 
+```mermaid
+graph TD
+    START([START]) --> analyze[analyze]
+    analyze --> generate[generate]
+    generate --> review[review]
+    review --> END([END])
+```
 
 ## Stage 2 experiment
 
@@ -63,6 +75,7 @@ IS THE WORKFLOW WORTH 3 TIMES THE CALLS?
 
 In my test, Stage 2 used about 3.1 times more tokens (5896 vs 1895) and took about 1.9 times longer (34.1 vs 17.8 seconds), while the total quality score stayed almost the same (37 vs 38). The workflow is worth the cost for risky questions about private facts, like the SE 444 prerequisites: Stage 1 invented “SE 443,” while Stage 2 said it could not verify the answer and pointed to the catalogue. For simple general questions, like “What is a credit hour?” or “How is GPA calculated?”, the workflow is not worth the cost, because Stage 1 already answered well and Stage 2 sometimes asked questions back instead of explaining.
 
+### REFFLECTIONS:
 REFLECTION 1: WHICH STATE FIELDS DOES REVIEW READ AND WRITE?
 
 The review node reads one field, state[“draft”], which holds the first answer written by the generate node. Review does not read messages or analysis, so review sees only the draft and the rewrite instruction. Review writes one field, messages, by returning {“messages”: [AIMessage(final)]}. The add_messages reducer adds this final answer to the end of the conversation, so the student sees the reviewed answer and never sees the draft.
@@ -71,34 +84,23 @@ REFLECTION 2: ONE REQUEST WHERE THE FIXED PATH IS WRONG
 
 A simple greeting like “Hi” or “Thanks” is a request where the fixed path is wrong. The agent still runs all 3 nodes: analyze restates the greeting and lists facts, generate writes a draft, and review rewrites the draft. This means 3 model calls and about 3 times the tokens for a reply that needs one short sentence. A better design sends greetings straight to a simple reply node, and Stage 3 (conditional routing) adds this kind of choice.
 
+# Stage 3
+## Stage 3 graph diagram
+ 
+```mermaid
+graph TD
+    START([START]) --> classify{classify}
+    classify -- policy --> answer_policy[answer_policy]
+    classify -- course_info --> answer_course[answer_course]
+    classify -- gpa --> answer_gpa[answer_gpa]
+    classify -- planning --> answer_general[answer_general]
+    classify -- other --> answer_general
+    answer_policy --> END([END])
+    answer_course --> END
+    answer_gpa --> END
+    answer_general --> END
+```
 
-# Stage 3 graph diagram
-
----
-config:
-  flowchart:
-    curve: linear
----
-graph TD;
-        __start__([<p>__start__</p>]):::first
-        classify(classify)
-        answer_policy(answer_policy)
-        answer_course(answer_course)
-        answer_gpa(answer_gpa)
-        answer_general(answer_general)
-        __end__([<p>__end__</p>]):::last
-        __start__ --> classify;
-        classify -. &nbsp;course_info&nbsp; .-> answer_course;
-        classify -. &nbsp;other&nbsp; .-> answer_general;
-        classify -. &nbsp;gpa&nbsp; .-> answer_gpa;
-        classify -. &nbsp;policy&nbsp; .-> answer_policy;
-        answer_course --> __end__;
-        answer_general --> __end__;
-        answer_gpa --> __end__;
-        answer_policy --> __end__;
-        classDef default fill:#f2f0ff,line-height:1.2
-        classDef first fill-opacity:0
-        classDef last fill:#bfb6fc
 
 
 ### Write 20 requests and label the correct intent yourself (eval/routing.jsonl).      
@@ -139,35 +141,25 @@ REFLECTION 2: WHICH REQUESTS BELONG TO TWO INTENTS, AND WHAT SHOULD THE ROUTER D
 
 Some requests mix two intents. “If my GPA drops below 2.0, will I be dismissed?” mentions GPA but asks about a probation rule, so it sits between gpa and policy. “Can I retake SE 444 if I got a D?” names a specific course but asks about a retake rule, so it sits between course_info and policy. The router should pick the intent that matches what the student wants to do, not the words they use, so both examples go to policy. A better design adds a confidence score or a second label, and sends unclear requests to a node that asks the student a short clarifying question or answers both parts
 
+# Stage 4 
+## Stage 4 graph diagram
+ 
+```mermaid
+graph TD
+    START([START]) --> classify{classify}
+    classify -- policy --> answer_policy[answer_policy]
+    classify -- planning --> answer_general[answer_general]
+    classify -- other --> answer_general
+    classify -- course_info --> agent[agent]
+    classify -- gpa --> agent
+    agent -- tool call --> tools[[tools]]
+    agent -- no tool call --> END([END])
+    tools --> final_answer[final_answer]
+    answer_policy --> END
+    answer_general --> END
+    final_answer --> END
+```
 
-# Stage 4 graph diagram
----
-config:
-  flowchart:
-    curve: linear
----
-graph TD;
-        __start__([<p>__start__</p>]):::first
-        classify(classify)
-        answer_policy(answer_policy)
-        answer_general(answer_general)
-        agent(agent)
-        tools(tools)
-        final_answer(final_answer)
-        __end__([<p>__end__</p>]):::last
-        __start__ --> classify;
-        agent -.-> __end__;
-        agent -.-> tools;
-        classify -. &nbsp;course_info&nbsp; .-> agent;
-        classify -. &nbsp;other&nbsp; .-> answer_general;
-        classify -. &nbsp;policy&nbsp; .-> answer_policy;
-        tools --> final_answer;
-        answer_general --> __end__;
-        answer_policy --> __end__;
-        final_answer --> __end__;
-        classDef default fill:#f2f0ff,line-height:1.2
-        classDef first fill-opacity:0
-        classDef last fill:#bfb6fc
 
 # Stage 4 experiment
 
