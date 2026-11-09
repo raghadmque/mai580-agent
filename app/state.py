@@ -17,3 +17,4 @@ class State(TypedDict, total=False):
     draft: str         # Stage 2: first answer before review
     intent: str
     profile: dict      # Stage 7: facts about the student, loaded from the store
+    retrieved_docs: list[dict]   # Stage 8: passages found by retrieve

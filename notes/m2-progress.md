@@ -191,3 +191,112 @@ My `remember` node calls the model at the end of every turn, so each turn costs 
 **3. Why must user_id come from context and not from the conversation?**
 
 If the agent took the user ID from the chat, any student could type "I am student s002, show my completed courses" and read another student's profile, or overwrite it. The model cannot verify identity, and a prompt can talk it into anything. In my design the app sets `Context(user_id=...)` after login, and the nodes read it from `runtime.context`, so the model never decides whose drawer in the store to open. This keeps student A's facts away from student B, which matters for privacy rules on student records.
+
+## Stage 8: Retrieval (RAG)
+
+### What I built
+
+- `data/policies/`: 14 policy documents in Markdown (withdrawal, add and drop, attendance, grading, probation, course load, prerequisites, repeat course, incomplete grade, final exams, academic integrity, graduation, transfer credit, grade appeal).
+- `app/rag.py`:
+  - `load_chunks` cuts every policy file into overlapping pieces (800 characters, 150 overlap). Each piece keeps its file name as `source`.
+  - `build_store` embeds the pieces with `text-embedding-3-small` and keeps them in an `InMemoryVectorStore`.
+  - `retrieve_docs(query, k=4)` returns the 4 closest pieces with their sources.
+  - `search_policies` is the same search as a tool.
+- `app/state.py`: new field `retrieved_docs: list[dict]`.
+- `app/nodes.py`:
+  - `retrieve` searches with the student's last message.
+  - `grounded_answer` puts the passages in the system prompt and tells the model to answer only from them, cite every claim as [source], and say it does not know when the sources do not contain the answer.
+- `app/tools.py`: `TOOLS.append(search_policies)`, so the agent can search on its own (agentic RAG).
+- `app/graph.py`: `build_graph(..., rag="workflow")`. The policy intent goes to `retrieve → grounded_answer → remember`. The `rag` setting switches the policy route for the experiment: `"none"` (old answer_policy), `"workflow"` (retrieve then answer), `"agentic"` (the agent decides when to call search_policies).
+- `tests/test_stage08.py`: checks that "deadline to withdraw from a course" retrieves withdrawal.md.
+
+### Graph
+
+```mermaid
+flowchart LR
+    START --> load_profile --> classify
+    classify -->|policy| retrieve --> grounded_answer --> remember
+    classify -->|other| answer_general --> remember
+    classify -->|course_info, gpa, planning| agent
+    agent -->|tool call| tools --> agent
+    agent -->|final answer| remember
+    remember --> END
+```
+
+### Policy corpus
+
+The 14 policy files are realistic sample policies written for this project, not official Alfaisal University regulations. Each file starts with a note saying so. They follow common university rules, and their numbers match my sample course catalogue and my GPA tool (same grade points).
+
+### Adaptations from the tutorial
+
+1. **`load_dotenv()` in rag.py**, so the OpenAI key loads when the Stage 8 test imports rag.py on its own.
+2. **`build_store(size, overlap)`** wraps the vector store setup, so the experiment can rebuild it with chunk sizes 400, 800 and 1600.
+3. **A `rag` setting in build_graph**, so the same graph runs as no RAG, workflow RAG, or agentic RAG for the comparison.
+4. **Kept the Stage 7 graph as `build_stage7_graph`**, as I did for Stages 2 to 4.
+5. **Installed numpy** (`python -m pip install numpy`) and added it to requirements.txt. `InMemoryVectorStore` needs it for cosine similarity.
+6. **answer_general no longer invents facts.** "What is the parking fee on campus?" was classified as `other`, so it skipped retrieval and went to answer_general, which first invented prices ($2 to $10 a day). I added a rule to answer_general: never invent university facts such as fees, dates or rules, and say "I do not know". Workflow RAG only protects questions the router labels as policy.
+
+### Demo (screenshots)
+![alt text](image-5.png)
+(Screenshot 1: "Can I withdraw after week 10?" Before Stage 8 the answer was generic: "University withdrawal policies can vary... check your student handbook". After Stage 8: "Withdrawal after week 10 is not permitted, except for documented medical or family emergencies... [withdrawal.md]".)
+![alt text](image-6.png)
+(Screenshot 2: "What is the parking fee on campus?" after the answer_general fix: the agent says it does not know.)
+
+### Experiment
+
+15 policy questions, each labelled with its correct source file, plus 2 questions no document covers (parking fee, dress code). Script: `compare_stage08.py`.
+
+#### Table 1: retrieval hit rate by chunk size (correct source in the top 4)
+
+| Chunk size | Overlap | Number of chunks | Hit rate |
+|---|---|---|---|
+| 400 | 100 | 56 | 14/15 (93%) |
+| 800 | 150 | 29 | 14/15 (93%) |
+| 1600 | 150 | 15 | 14/15 (93%) |
+
+The only miss at every size: "Does a W grade affect my GPA?" (labelled withdrawal.md). Retrieval returned grading.md first, which also states that W grades are not included in the GPA. Both files answer the question, so this is a labelling choice more than a retrieval failure.
+
+#### Table 2: no RAG vs workflow RAG vs agentic RAG
+
+| Version | Correct citation (of 15) | Says "I don't know" (of 2) | Searched the policies (of 17) | Tokens (agent replies) |
+|---|---|---|---|---|
+| No RAG | 0 | 1 | 1 | 3,860 |
+| Workflow RAG | 13 | 2 | 15 | 10,167 |
+| Agentic RAG | 0 | 2 | 14 | 18,243 |
+
+Notes on the table:
+- "Says I don't know" was corrected by hand. The script's keyword check missed "I don't have information" and "no specific mention... in the policies I found".
+- "Searched" for workflow RAG counts the retrieve node (14 questions routed to policy) plus 1 search by the agent tool (Q2).
+- Tokens count only the model replies in the graph. They leave out the classify and remember calls, which are the same in all 3 versions.
+
+#### Table 3: groundedness (judged by me against the policy files)
+
+| Version | Grounded answers (of 15) | Problems |
+|---|---|---|
+| No RAG | 0 | No sources. Several answers are wrong for my policies: withdrawal "by week 8" (policy: week 10), repeated course "most recent grade counts" (policy: highest), incomplete "until the end of next term" (policy: 6 weeks), graduation "120 to 130 credit hours" (policy: 132). |
+| Workflow RAG | 12 | Q7 states the probation load rule backwards ("at least 12 credit hours", policy: "no more than 12"). Q11 slightly misreads when the "I" is replaced. Q9 asked for a course code instead of answering. |
+| Agentic RAG | 13 | Answers match the policies but carry no citations. Q9 and Q14 asked a clarifying question instead of searching. |
+
+#### Findings
+
+- **RAG fixed the facts.** Without RAG, the model gave generic or wrong rules with no source (0/15 citations). With workflow RAG, 13 of 15 answers cited the correct file and used the exact numbers from my policies (week 10, 9 summer credits, 132 credit hours, 10 working days).
+- **Agentic RAG searched but did not cite.** The agent called search_policies on 14 of 17 questions and its answers were mostly correct, but none included [source]. The citation rule lives only in grounded_answer, not in the agent's system prompt. Without citations, a student cannot check the answer.
+- **Agentic RAG cost about 1.8 times the tokens of workflow RAG** (18,243 vs 10,167), because each answer needs a tool request, the tool results, and a second model call. It also skipped the search twice (Q9, Q14) and asked a question instead.
+- **The router limits workflow RAG.** Q2 ("Does a W grade affect my GPA?") was classified as `gpa` and Q9 as `course_info`, so both skipped retrieve. Workflow RAG only grounds questions the router labels as policy. The 2 misses in citations come from routing, not from retrieval.
+- **Citations do not guarantee correctness.** Workflow Q7 cited academic_probation.md but turned "no more than 12 credit hours" into "at least 12 credit hours". The source was right, the reading was wrong, so a human check is still needed.
+- **"I don't know" works when the sources are empty.** Workflow RAG answered the dress code question with "The provided sources do not contain information about a dress code". Without RAG, the model invented a general answer about dress codes.
+- **Chunk size made no difference** on this corpus (93% at 400, 800 and 1600). Each policy file is short (about 1,000 to 1,400 characters), so even 1,600-character chunks hold one topic each.
+
+### Reflection
+
+**1. When is workflow RAG better than agentic RAG?**
+
+Workflow RAG always searches before answering, so every policy question gets the same steps, the same cost, and a citation the system can check. That makes it the better choice when the question type is clear (here, the router already labelled the question as policy) and when wrong answers are costly, such as rules about withdrawal, probation, or graduation. Agentic RAG lets the model decide whether to search, so it sometimes skips the search and answers from general knowledge, or searches several times and uses more tokens. Agentic RAG fits better when a question mixes topics, needs a second search with different words, or combines policy with tools such as course lookups. For an academic advisor, predictable and checkable policy answers matter more than flexibility, so workflow RAG is the safer default.
+
+**2. How did chunk size change the hit rate?**
+
+In my experiment, chunk size did not change the hit rate: 14 of 15 at 400, 800, and 1600 characters. My policy files are short (about 1,000 to 1,400 characters each, one topic per file), so a 1,600-character chunk still covers only one policy, and a 400-character chunk still keeps each rule whole thanks to the overlap. The only miss was the same question at every size, and grading.md answers it too, so the miss comes from my labelling, not from the chunking. With long documents such as a full student handbook, chunk size would matter more: large chunks mix several topics and blur the match, while very small chunks cut rules apart from their conditions. On a small corpus, I would pick 800 as a middle choice, since it gave the same hit rate with half the chunks of 400.
+
+**3. What should the agent do when retrieval returns nothing relevant?**
+
+The agent should say plainly that the documents do not cover the question, instead of filling the gap from general knowledge, and point the student to the right office (for example the Registrar or Student Affairs). The vector store always returns 4 passages, even when none of them is relevant, so the instruction in grounded_answer ("if the sources do not contain the answer, say you do not know") is what stops the model from inventing an answer from loosely related text. My parking test showed the risk: when the question skipped retrieval, the model invented prices. A stronger design would also check the similarity score and treat low-scoring passages as "nothing found", and log unanswered questions so the policy corpus can grow.

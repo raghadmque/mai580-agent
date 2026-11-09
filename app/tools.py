@@ -51,3 +51,6 @@ def find_eligible_courses(completed: list[str]) -> list:
     ]
 
 TOOLS = [calculate_gpa, get_course, check_prerequisites, get_timetable, find_eligible_courses]
+from app.rag import search_policies
+
+TOOLS.append(search_policies)

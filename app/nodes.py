@@ -74,7 +74,10 @@ def answer_gpa(state: State) -> dict:
     return answer_with("You are an academic advisor. Do the GPA calculation step by step.", state)
 
 def answer_general(state: State) -> dict:
-    return answer_with("You are a friendly academic advisor. Answer briefly.", state)
+    return answer_with("You are a friendly academic advisor. Answer briefly. "
+                       "Never invent university facts such as fees, dates, or rules. "
+                       "If you do not know, say you do not know.", state)
+
 
 from app.tools import TOOLS
 
@@ -130,3 +133,19 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
         + chat[-6:])
     runtime.store.put(ns, "profile", new.model_dump())
     return {}
+
+
+# ---------------- Stage 8 ----------------
+from app.rag import retrieve_docs
+
+
+def retrieve(state: State) -> dict:
+    return {"retrieved_docs": retrieve_docs(state["messages"][-1].content)}
+
+
+def grounded_answer(state: State) -> dict:
+    context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in state["retrieved_docs"])
+    system = SystemMessage(
+        "Answer ONLY from the sources below. Cite every claim as [source]. "
+        "If the sources do not contain the answer, say you do not know.\n\n" + context)
+    return {"messages": [model.invoke([system] + recent(state["messages"]))]}
