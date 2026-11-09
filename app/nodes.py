@@ -149,3 +149,40 @@ def grounded_answer(state: State) -> dict:
         "Answer ONLY from the sources below. Cite every claim as [source]. "
         "If the sources do not contain the answer, say you do not know.\n\n" + context)
     return {"messages": [model.invoke([system] + recent(state["messages"]))]}
+
+# ---------------- Stage 10 ----------------
+from typing import Literal
+from langchain_core.messages import HumanMessage
+
+
+class Complexity(BaseModel):
+    level: Literal["simple", "predictable", "complex"]
+
+
+complexity_llm = model.with_structured_output(Complexity)
+
+COMPLEXITY_PROMPT = (
+    "Classify the student's request to an academic advisor by how much work it needs.\n"
+    "simple: one fact, one lookup, or small talk. "
+    "Examples: 'What is AI 350?', 'How many credits is MATH 101?', 'Hi'.\n"
+    "predictable: one known procedure with a fixed path: a single prerequisite or eligibility check, "
+    "a GPA calculation, or one university policy question. "
+    "Examples: 'Can I take AI 301? I completed CS 201 and STAT 220.', 'Can I withdraw after week 10?'.\n"
+    "complex: several parts, or a plan that needs several steps and decisions. "
+    "Examples: 'Plan my next year', 'Check if I can take AI 350 and, for each missing prerequisite, "
+    "whether I can take it now'."
+)
+
+
+def classify_complexity(state) -> dict:
+    text = ""
+    for m in reversed(state["messages"]):
+        if m.type == "human":
+            text = m.content
+            break
+    result = complexity_llm.invoke([SystemMessage(COMPLEXITY_PROMPT), HumanMessage(text)])
+    return {"complexity": result.level}
+
+
+def route_by_complexity(state) -> str:
+    return state["complexity"]

@@ -18,8 +18,9 @@ except ImportError:
     from langgraph.checkpoint.memory import MemorySaver as InMemorySaver
 from langgraph.store.memory import InMemoryStore
 from app.state import Context
-from app.nodes import load_profile, remember, retrieve, grounded_answer
+from app.nodes import load_profile, remember, retrieve, grounded_answer, classify_complexity, route_by_complexity
 from app.planning import planner, make_executor, replanner, should_continue
+
 
 
 def build_stage1_graph():
@@ -200,7 +201,145 @@ def build_plan_graph():
     return builder.compile()
 
 
-def build_graph(checkpointer=None, memory=True, store=None, rag="workflow", plan=True):
+def build_direct_graph():
+    """Version 1: one model call, no tools (Stage 1)."""
+    builder = StateGraph(State)
+    builder.add_node("direct_answer", call_model)
+    builder.add_edge(START, "direct_answer")
+    builder.add_edge("direct_answer", END)
+    return builder.compile()
+
+
+def build_workflow_graph():
+    """Version 2: fixed paths by intent, with RAG for policy questions (Stages 3 to 8)."""
+    builder = StateGraph(State)
+    builder.add_node("classify", classify)
+    builder.add_node("retrieve", retrieve)
+    builder.add_node("grounded_answer", grounded_answer)
+    builder.add_node("answer_general", answer_general)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_edge(START, "classify")
+    builder.add_conditional_edges(
+        "classify",
+        route_by_intent,
+        {"policy": "retrieve", "course_info": "agent",
+         "gpa": "agent", "planning": "agent", "other": "answer_general"},
+    )
+    builder.add_edge("retrieve", "grounded_answer")
+    builder.add_edge("grounded_answer", END)
+    builder.add_edge("answer_general", END)
+    builder.add_conditional_edges("agent", tools_condition)
+    builder.add_edge("tools", "agent")
+    return builder.compile()
+
+
+def build_hybrid_graph():
+    """Version 4: the complexity router picks the cheapest architecture for each request."""
+    builder = StateGraph(State)
+    builder.add_node("classify_complexity", classify_complexity)
+    builder.add_node("react", build_agent_graph())       # compiled graphs used as nodes
+    builder.add_node("workflow", build_workflow_graph())
+    builder.add_node("planner", build_plan_graph())
+    builder.add_edge(START, "classify_complexity")
+    builder.add_conditional_edges(
+        "classify_complexity",
+        route_by_complexity,
+        {"simple": "react", "predictable": "workflow", "complex": "planner"},
+    )
+    builder.add_edge("react", END)
+    builder.add_edge("workflow", END)
+    builder.add_edge("planner", END)
+    return builder.compile()
+
+
+def build_graph(checkpointer=None, memory=True, store=None):
+    """The full app: profile memory around the hybrid router."""
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("load_profile", load_profile)
+    builder.add_node("hybrid", build_hybrid_graph())
+    builder.add_node("remember", remember)
+    builder.add_edge(START, "load_profile")
+    builder.add_edge("load_profile", "hybrid")
+    builder.add_edge("hybrid", "remember")
+    builder.add_edge("remember", END)
+
+    store = store or InMemoryStore()
+    if not memory:
+        return builder.compile(store=store)
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
+
+
+def build_direct_graph():
+    """Version 1: one model call, no tools (Stage 1)."""
+    builder = StateGraph(State)
+    builder.add_node("direct_answer", call_model)
+    builder.add_edge(START, "direct_answer")
+    builder.add_edge("direct_answer", END)
+    return builder.compile()
+
+
+def build_workflow_graph():
+    """Version 2: fixed paths by intent, with RAG for policy questions (Stages 3 to 8)."""
+    builder = StateGraph(State)
+    builder.add_node("classify", classify)
+    builder.add_node("retrieve", retrieve)
+    builder.add_node("grounded_answer", grounded_answer)
+    builder.add_node("answer_general", answer_general)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_edge(START, "classify")
+    builder.add_conditional_edges(
+        "classify",
+        route_by_intent,
+        {"policy": "retrieve", "course_info": "agent",
+         "gpa": "agent", "planning": "agent", "other": "answer_general"},
+    )
+    builder.add_edge("retrieve", "grounded_answer")
+    builder.add_edge("grounded_answer", END)
+    builder.add_edge("answer_general", END)
+    builder.add_conditional_edges("agent", tools_condition)
+    builder.add_edge("tools", "agent")
+    return builder.compile()
+
+
+def build_hybrid_graph():
+    """Version 4: the complexity router picks the cheapest architecture for each request."""
+    builder = StateGraph(State)
+    builder.add_node("classify_complexity", classify_complexity)
+    builder.add_node("react", build_agent_graph())       # compiled graphs used as nodes
+    builder.add_node("workflow", build_workflow_graph())
+    builder.add_node("planner", build_plan_graph())
+    builder.add_edge(START, "classify_complexity")
+    builder.add_conditional_edges(
+        "classify_complexity",
+        route_by_complexity,
+        {"simple": "react", "predictable": "workflow", "complex": "planner"},
+    )
+    builder.add_edge("react", END)
+    builder.add_edge("workflow", END)
+    builder.add_edge("planner", END)
+    return builder.compile()
+
+
+def build_graph(checkpointer=None, memory=True, store=None):
+    """The full app: profile memory around the hybrid router."""
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("load_profile", load_profile)
+    builder.add_node("hybrid", build_hybrid_graph())
+    builder.add_node("remember", remember)
+    builder.add_edge(START, "load_profile")
+    builder.add_edge("load_profile", "hybrid")
+    builder.add_edge("hybrid", "remember")
+    builder.add_edge("remember", END)
+
+    store = store or InMemoryStore()
+    if not memory:
+        return builder.compile(store=store)
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
+
+
+def build_stage9_graph(checkpointer=None, memory=True, store=None, rag="workflow", plan=True):
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("classify", classify)
@@ -237,6 +376,7 @@ def build_graph(checkpointer=None, memory=True, store=None, rag="workflow", plan
     if not memory:
         return builder.compile(store=store)
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
+
 
 
 def safe_invoke(graph, inputs, limit=30, config=None, context=None):

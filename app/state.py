@@ -22,3 +22,4 @@ class State(TypedDict, total=False):
     plan: list[str]                                              # Stage 9: steps still to do
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) pairs done
     step_start: int                                              # Stage 9: where this request's steps begin
+    complexity: str   # Stage 10: simple, predictable, or complex

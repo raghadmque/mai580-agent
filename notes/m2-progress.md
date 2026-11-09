@@ -277,7 +277,7 @@ Notes on the table:
 | Workflow RAG | 12 | Q7 states the probation load rule backwards ("at least 12 credit hours", policy: "no more than 12"). Q11 slightly misreads when the "I" is replaced. Q9 asked for a course code instead of answering. |
 | Agentic RAG | 13 | Answers match the policies but carry no citations. Q9 and Q14 asked a clarifying question instead of searching. |
 
-#### Tests pass all
+#### Tests pass all 12 
 
 ![alt text](image-7.png)
 
@@ -304,3 +304,237 @@ In my experiment, chunk size did not change the hit rate: 14 of 15 at 400, 800, 
 **3. What should the agent do when retrieval returns nothing relevant?**
 
 The agent should say plainly that the documents do not cover the question, instead of filling the gap from general knowledge, and point the student to the right office (for example the Registrar or Student Affairs). The vector store always returns 4 passages, even when none of them is relevant, so the instruction in grounded_answer ("if the sources do not contain the answer, say you do not know") is what stops the model from inventing an answer from loosely related text. My parking test showed the risk: when the question skipped retrieval, the model invented prices. A stronger design would also check the similarity score and treat low-scoring passages as "nothing found", and log unanswered questions so the policy corpus can grow.
+
+## Stage 9: Planning
+
+### What I built
+
+- `app/state.py`: 3 new fields.
+  - `plan: list[str]`: the steps still to do.
+  - `past_steps: Annotated[list[tuple[str, str]], operator.add]`: the (step, result) pairs already done. The `operator.add` reducer adds each new result to the list instead of replacing it.
+  - `step_start: int`: where the current request's steps begin in `past_steps` (my addition, see Adaptations).
+- `app/planning.py`:
+  - `planner` splits the request into at most 6 concrete steps (structured output `Plan`).
+  - `make_executor(react_graph)` returns a node that runs the first step with my Stage 5 agent and adds the result to `past_steps`.
+  - `replanner` decides whether the request is fully answered (structured output `Decision`). If yes, it writes the final answer. If not, it writes only the remaining steps.
+  - `should_continue` returns `"executor"` while steps remain and `"__end__"` when the plan is empty.
+- `app/graph.py`:
+  - `build_agent_graph()`: the Stage 5 ReAct loop (agent and tools) compiled without a checkpointer. The executor uses it for each step.
+  - `build_plan_graph()`: planner → executor → replanner, with a conditional edge from replanner back to executor or to the end.
+  - `build_graph(..., plan=True)`: the planning intent now goes to `plan_flow`, the compiled plan graph used as one node, then to `remember`. `plan=False` sends planning back to the plain agent (Stage 8 behaviour).
+  - Kept the Stage 8 graph as `build_stage8_graph`.
+- `tests/test_stage09.py`: checks `should_continue`.
+- `trace_stage09.py`: streams one planning request with `stream_mode="updates"` (including subgraph updates) and saves the trace to `notes/stage09_trace.md`.
+
+### Graph
+
+```mermaid
+flowchart LR
+    START --> load_profile --> classify
+    classify -->|policy| retrieve --> grounded_answer --> remember
+    classify -->|other| answer_general --> remember
+    classify -->|course_info, gpa| agent
+    agent -->|tool call| tools --> agent
+    agent -->|final answer| remember
+    classify -->|planning| plan_flow --> remember
+    remember --> END
+
+    subgraph plan_flow
+        planner --> executor --> replanner
+        replanner -->|steps remain| executor
+        replanner -->|done| done_end([end])
+    end
+```
+
+### Adaptations from the tutorial
+
+1. **`step_start` field.** With thread memory, `past_steps` keeps growing across requests in the same conversation, and the `operator.add` reducer cannot empty it. The planner saves the current length of `past_steps` in `step_start`, and the executor and replanner only look at the steps after it.
+2. **The executor passes earlier results.** Each step receives the results of the earlier steps of the same request, so a later step (for example "check when these courses are offered") can use what an earlier step found.
+3. **The planner knows the tools and the profile.** Its instruction lists what the advisor can do (course lookup, prerequisites, eligible courses, timetable, GPA, policy search) and includes the student profile from Stage 7.
+4. **Safety limits.** `MAX_STEPS = 8` forces the replanner to finish after 8 steps, so it cannot loop forever. If the replanner says done without writing an answer, the step results become the answer. Each executor step has its own budget (`recursion_limit=12`), and `safe_invoke` now allows 30 steps instead of 15.
+5. **`Optional[str]` instead of `str | None`** in `Decision`, for Python 3.9.
+6. **The compiled plan graph is one node (`plan_flow`)** inside the main graph, so all other intents keep their Stage 8 routes.
+
+### Demo
+![alt text](image-9.png)
+Request: "I completed CS 201 and STAT 220. Plan my next two semesters: find the courses I can take now, check when they are offered, and suggest what to take after them."
+
+The answer covered all 3 parts: the eligible courses (CS 101, CS 220, CS 310, MATH 101, AI 301), the semesters each one is offered, and a Fall plan followed by a Spring plan.
+
+
+Limitation seen in the demo: the plan suggests CS 101 (Introduction to Programming) and MATH 101 although the student already completed CS 201. The eligible-courses tool lists every course whose prerequisites are met, including introductory courses with no prerequisites, and the planner trusts the tool result without questioning it.
+
+### Plan trace
+
+Full trace in `notes/stage09_trace.md` (produced by `trace_stage09.py` with `stream_mode="updates"`).
+
+Request: "I completed CS 201 and STAT 220. Plan my next two semesters: find the courses I can take now, check when they are offered, and suggest what to take after them."
+
+| Event | What happened |
+|---|---|
+| classify | intent `planning`, so the request went to plan_flow |
+| planner | wrote 6 steps: eligible courses, timetable, suggest a schedule, courses after that, GPA or workload, policy check |
+| executor, step 1 | `find_eligible_courses(CS 201, STAT 220)` → CS 101, CS 220, CS 310, MATH 101, AI 301 |
+| replanner | not done, kept the 5 remaining steps |
+| executor, step 2 | `get_timetable(Fall)`, `get_timetable(Spring)` → which eligible courses run in each semester |
+| replanner | not done, kept 4 steps |
+| executor, step 3 | 5 × `get_course` (one per eligible course) → suggested Fall and Spring schedule |
+| replanner | **done**: dropped the last 3 planned steps and wrote the final answer |
+
+Total: 3 of 6 planned steps executed, 8 tool calls. The replanner stopped early because the request was already answered, which shows closed-loop control: the original plan included steps (GPA impact, policy check) that the request never asked for.
+
+### Experiment
+
+8 long requests with several parts, and 2 short requests, sent to the plain Stage 5 loop (`build_agent_graph`) and to the planner (`build_plan_graph`). Script: `compare_stage09.py`. "Complete" means every part of the request was answered, judged by me from the printed answers (the script prints the first 700 characters).
+
+#### Table 1: plain loop vs planner
+
+| Request | Loop: complete? | Loop: tool calls | Loop: tokens | Loop: s | Plan: steps | Plan: complete? | Plan: tool calls | Plan: tokens | Plan: s |
+|---|---|---|---|---|---|---|---|---|---|
+| L1 two-semester plan | Partly: listed every Fall course, not only eligible ones | 3 | 2,412 | 10.0 | 4 | Yes | 4 | 6,885 | 18.1 |
+| L2 GPA + Dean's List + overload | Yes, with policy rules | 3 | 2,931 | 6.1 | 1 | No: GPA by hand, generic Dean's List and overload rules, no tools | 0 | 1,140 | 5.3 |
+| L3 AI 350 + its prerequisites | Yes | 4 | 1,476 | 3.7 | 3 | Yes | 3 | 4,134 | 12.5 |
+| L4 compare SE 444 and AI 350 | Yes | 4 | 1,488 | 4.0 | 1 | Yes | 2 | 1,599 | 6.0 |
+| L5 summer + fall plan | **No: 11 tool calls, then "Hello! How can I assist you?"** | 11 | 13,111 | 11.0 | 4 | Yes: eligible courses, 9-credit summer limit, Fall plan | 4 | 6,948 | 20.6 |
+| L6 repeat policy + D grade | Partly visible (cut off after the repeat policy) | 3 | 1,981 | 4.6 | 2 | Yes: repeat rule, highest grade counts, D does not meet a prerequisite | 2 | 4,166 | 11.4 |
+| L7 timetable + clashes | No: listed all Fall courses, no clash check | 3 | 1,720 | 4.3 | 1 | No: misread the task, said the student is not eligible for CS 201 | 2 | 1,480 | 5.8 |
+| L8 attendance + withdrawal + GPA | Yes (GPA part cut off) | 2 | 3,239 | 6.1 | 2 | Yes (GPA part cut off) | 2 | 4,782 | 12.9 |
+| S1 What is SE 444? | Yes | 1 | 651 | 2.2 | 3 | **No: "please specify the university"** | 0 | 1,707 | 7.0 |
+| S2 simple GPA | Yes (3.43) | 1 | 647 | 2.3 | 2 | Yes (3.43), but calculated by hand | 0 | 1,848 | 8.3 |
+
+#### Table 2: totals
+
+| | Plain loop | Planner |
+|---|---|---|
+| Long requests complete (of 8, visible parts) | 4 | 5 |
+| Tool calls, long requests | 33 | 19 |
+| Tokens, long requests | 28,358 | 31,134 |
+| Seconds, long requests | 49.8 | 92.6 |
+| Tokens, short requests | 1,298 | 3,555 (2.7×) |
+| Seconds, short requests | 4.5 | 15.3 (3.4×) |
+
+#### Findings
+
+- **Planning rescued the request that broke the loop.** On L5 (summer plus fall plan) the plain loop made 11 tool calls, used 13,111 tokens, and then lost the request completely ("Hello! How can I assist you?"). The planner split it into 4 steps (eligible courses, summer credit limit, summer timetable, fall timetable) and answered every part with about half the tokens.
+- **Planning kept multi-part answers organised.** On L1 and L6 the planner answered each part in order, while the loop listed every Fall course instead of only the eligible ones (L1).
+- **Planning is worse on short requests.** On S1 ("What is SE 444?") the planner wrote 3 identical steps ("course lookup"), made no tool call, and answered "please specify the university", while the loop answered correctly in 2.2 seconds with one tool call. On S2 both were right, but the planner took 3.6 times longer and skipped the GPA tool. This matches the tutorial's warning: every request now pays for the heaviest architecture.
+- **Main cause of the planner's failures: vague steps without context.** The executor receives only the step text. Steps like "course lookup" (S1) and "GPA calculation" (L2) reach the agent without the course code or the grades, so the agent answers without tools. The planner's 0 tool calls on L2, S1, and S2 come from this.
+- **Planning costs time.** On long requests the planner took 1.9 times longer (92.6 s vs 49.8 s), because every step adds an executor call and a replanner call. It made fewer tool calls in total (19 vs 33), mostly because of the loop's 11 wasted calls on L5.
+- **Both failed L7** (timetable and clashes). The loop never checked clashes, and the planner misread the task. Neither architecture fixes a request that the tools cannot answer well (the timetable tool returns whole semesters, not time slots).
+- **The GPA tool and grading.md disagree on B+.** In L2 the loop's tool gave 3.17 (B+ = 3.5), while grading.md says B+ = 3.3 (GPA 3.10). I aligned them after the experiment.
+
+#### Tests pass all 13 
+![alt text](image-8.png)
+
+
+### Reflection
+
+**1. What is the open-loop failure of a fixed plan, and how does the replanner address it?**
+
+A fixed plan is written once, before any step runs, and then followed blindly, so it cannot react to what the steps discover. If step 1 finds that the student is missing a prerequisite, a fixed plan still runs "suggest courses for Fall" as if nothing changed, or keeps a step that no longer makes sense. The replanner closes the loop: after every step it looks at the original request, the plan, and the results so far, then either finishes or rewrites the remaining steps based on what was actually found. This lets the agent drop steps that became unnecessary, add a step that a result made necessary, and stop as soon as every part of the request is answered. The cost is one extra model call after every step, which is why I added a limit of 8 steps.
+
+**2. Why does past_steps need a reducer and plan does not?**
+
+`past_steps` is a history: every executor run adds one (step, result) pair, and the replanner needs all of them to judge progress. Without a reducer, each executor update would replace the list, so only the last result would survive. The `operator.add` reducer joins the old list and the new pair instead. `plan` is the opposite: it holds the current list of remaining steps, and each replanner decision should fully replace it, so the default "overwrite" behaviour is exactly right. A side effect I had to handle: because the reducer only adds, `past_steps` cannot be emptied between requests in the same thread, which is why I added `step_start`.
+
+
+## Stage 10: Hybrid architecture
+
+### What I built
+
+- `app/state.py`: new field `complexity: str`.
+- `app/nodes.py`: `classify_complexity` (structured output with `level: Literal["simple", "predictable", "complex"]`) and `route_by_complexity`. The prompt's examples are different from the test sentences, so the router test is not passed by memory.
+- `app/graph.py`: each architecture is a builder function that returns a compiled graph sharing `State`:
+  - `build_direct_graph()`: one model call, no tools (Stage 1).
+  - `build_workflow_graph()`: intent router with fixed paths and RAG for policy (Stages 3 to 8).
+  - `build_agent_graph()`: ReAct loop with tools (Stage 5).
+  - `build_plan_graph()`: planner, executor, replanner (Stage 9).
+  - `build_hybrid_graph()`: `classify_complexity` sends simple → agent, predictable → workflow, complex → planner. The 3 architectures are compiled graphs used as nodes.
+  - `build_graph()`: the full app, `load_profile → hybrid → remember`, so Stage 7 memory still works. Stage 9 kept as `build_stage9_graph`.
+- `tests/test_stage10.py`: 3 router tests. All 16 tests pass (Stages 1 to 10).
+- `compare_stage10.py`: the 4-way experiment. Results in `notes/stage10_results.csv` and `notes/stage10_summary.md`, chart in `notes/stage10_chart.png`.
+
+### Graph
+
+```mermaid
+flowchart LR
+    START --> load_profile --> classify_complexity
+    classify_complexity -->|simple| react[agent subgraph]
+    classify_complexity -->|predictable| workflow[workflow subgraph]
+    classify_complexity -->|complex| planner[planner subgraph]
+    react --> remember
+    workflow --> remember
+    planner --> remember
+    remember --> END
+```
+
+### Adaptations from the tutorial
+
+1. **Simple requests go to the agent, not to a direct answer.** In my domain even simple questions ("What is SE 444?") need the course catalogue. The experiment confirms this: the direct version failed 6 of 10 simple requests, mostly by asking "which university?".
+2. **The hybrid sits inside the memory wrapper**, so `run.py` and the Stage 7 profile keep working.
+3. **Task success is measured by required facts.** Each request lists the facts a correct answer must contain (for example "AI 301", "MATH 210"). This makes the check repeatable, but it can pass a guess that happens to contain the words, or fail a correct answer written in other words (see Limitations).
+4. **Cost uses gpt-4.1-mini prices** ($0.40 per million input tokens, $1.60 per million output tokens), counted with `get_usage_metadata_callback` over every model call, including the classifiers. Embedding calls for RAG are not counted (very small).
+
+### Experiment: 4 versions × 30 requests
+
+30 requests: 10 simple (one fact or small talk), 10 predictable (one check, one GPA calculation, or one policy question), 10 complex (several parts). Every version answered the same 30 requests with an empty profile.
+
+#### Table 1: the four-way comparison
+
+| Version | Success (of 30) | Simple | Predictable | Complex | Avg tokens | Avg seconds | Avg cost per request | Cost per 1,000 requests |
+|---|---|---|---|---|---|---|---|---|
+| Direct | 11 | 4/10 | 4/10 | 3/10 | 226 | 2.3 | $0.00033 | $0.33 |
+| Workflow only | 29 | 10/10 | 9/10 | 10/10 | 1,365 | 3.9 | $0.00071 | $0.71 |
+| Agent only | **29** | 10/10 | 9/10 | 10/10 | **1,289** | **3.0** | **$0.00068** | **$0.68** |
+| Hybrid | 28 | 10/10 | 9/10 | 9/10 | 1,851 | 5.8 | $0.00101 | $1.01 |
+
+![Stage 10: success vs cost](stage10_chart.png)
+
+#### Table 2: average tokens per request by class
+
+| Class | Workflow | Agent | Hybrid | Hybrid route |
+|---|---|---|---|---|
+| Simple | 694 | 558 | 778 | agent |
+| Predictable | 873 | 870 | 1,047 | workflow |
+| Complex | 2,670 | 2,240 | 3,729 | planner |
+
+Average latency on complex requests: agent 5.0 s, hybrid (planner) 11.2 s.
+
+#### Table 3: router accuracy
+
+Router accuracy (hybrid): 29/30.
+
+| Request | True class | Routed to | Success |
+|---|---|---|---|
+| R16 "How many credit hours can I take in the summer term?" | predictable | simple | PASS (1,455 tokens: the agent searched the policies itself) |
+
+#### Findings
+
+- **Best reliability for the cost: the agent alone.** It solved 29 of 30 requests at $0.68 per 1,000 requests and 3.0 s on average. The workflow tied on success (29/30) at a similar cost. The hybrid solved 28 at $1.01 per 1,000 requests (about 1.5× the agent) and 5.8 s (about 1.9× slower).
+- **The hybrid lost on every class.**
+  - Simple: the complexity classifier adds about 200 tokens to every request (778 vs 558), with no gain in success.
+  - Predictable: the hybrid pays for 2 classifiers in a row (complexity, then intent), about 180 tokens more than the workflow alone.
+  - Complex: the planner used 1.7× the tokens of the agent (3,729 vs 2,240) and took 2.2× longer, yet the agent already solved all 10 complex requests. The hybrid also failed one complex request (R25) that the agent and the workflow passed.
+- **The workflow wins on policy questions.** For the 4 predictable policy questions (R14, R15, R16, R19), the workflow (fixed retrieve → grounded answer) used about 800 tokens, while the agent used 1,079 to 1,441, because it needs a tool call and a second model call to search.
+- **The agent wins on multi-part course questions.** On R27 the workflow routed the request as planning to the agent path and used 6,764 tokens, while the agent alone used 1,145.
+- **Direct answers are cheap but unreliable.** Direct cost half of the others but solved only 11 of 30. It asked "which university?" on most catalogue and policy questions. Some of its passes (for example R7, R23, R24) contain the required words without real knowledge of my catalogue.
+- **One failure is shared by 3 versions (R20).** "What grade do I need in a prerequisite to take the next course?" was classified as course_info instead of policy, so the agent asked for a course code instead of searching prerequisites.md. This is an intent-router error, not a complexity-router error.
+- **The planner's advantage from Stage 9 did not repeat.** In Stage 9 the plain loop lost the summer-plus-fall request (L5). Here the same request (R24) passed with the agent alone. Model answers vary between runs, so one run per request is not enough to prove a small difference.
+
+#### Limitations of the experiment
+
+- One run per request per version, so results include run-to-run variation.
+- The fact check can mark a guess as a pass (Direct R7, R23, R24) and can miss a correct answer written in other words (Hybrid R25). I checked the doubtful cases by hand in `notes/stage10_results.csv`.
+- My catalogue and policies are small samples, so the agent rarely needs more than 2 or 3 tool calls. With a real catalogue and longer plans, the planner could pay off more.
+
+### Reflection
+
+**1. Where did the hybrid lose to a single architecture, and why?**
+
+My hybrid lost to the agent alone on cost, speed, and success: 28/30 at $1.01 per 1,000 requests and 5.8 s, against 29/30 at $0.68 and 3.0 s. The first reason is overhead: every request pays for the complexity classifier (about 200 tokens), and predictable requests pay for a second classifier (intent) inside the workflow. The second reason is that the planner was the most expensive choice for complex requests (3,729 tokens and 11.2 s on average) while the agent already solved all 10 of them, so the "right" architecture for complex requests in my domain was the cheaper one. The hybrid only makes sense when each class really needs a different architecture. In my data, only policy questions clearly favour a different path (the workflow), so a better hybrid would send policy questions to retrieval and everything else to the agent.
+
+**2. What does a misroute cost in each direction (too simple vs too complex)?**
+
+A request sent to an architecture that is too simple risks failure: the direct version, the extreme "too simple" choice, solved only 11 of 30 and asked "which university?" when it needed the catalogue. In my one real misroute (R16, predictable → simple) the agent still passed but used 1,455 tokens, about 1.8× the workflow's 786, because it had to search the policies itself. A request sent to an architecture that is too complex mostly costs money and time: in Stage 9, "What is SE 444?" through the planner used 1,707 tokens and 7 s instead of 651 tokens and 2.2 s, and even failed because the step "course lookup" lost the course code. So "too simple" mostly risks a wrong answer, and "too complex" mostly risks cost, latency, and sometimes new errors added by the extra steps.
+
+
