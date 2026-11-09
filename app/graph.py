@@ -1,3 +1,4 @@
+from logging import config
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 from app.state import State
@@ -11,7 +12,10 @@ from app.tools import TOOLS
 from app.llm import model
 from langchain_core.messages import AIMessage
 from langgraph.errors import GraphRecursionError
-
+try:
+    from langgraph.checkpoint.memory import InMemorySaver
+except ImportError:
+    from langgraph.checkpoint.memory import MemorySaver as InMemorySaver
 
 
 def build_stage1_graph():
@@ -79,7 +83,7 @@ def build_stage4_graph():
 
     return builder.compile()
 
-def build_graph():
+def build_graph(checkpointer=None, memory=True):
     builder = StateGraph(State)
     builder.add_node("classify", classify)
     builder.add_node("answer_policy", answer_policy)
@@ -98,16 +102,21 @@ def build_graph():
 
     builder.add_conditional_edges("agent", tools_condition)
     builder.add_edge("tools", "agent")
-    return builder.compile()
+    if not memory:
+        return builder.compile()
+    return builder.compile(checkpointer=checkpointer or InMemorySaver())
 
 
 
-def safe_invoke(graph, inputs, limit=12):
+def safe_invoke(graph, inputs, limit=12, config=None):
+    config = dict(config or {})
+    config["recursion_limit"] = limit
     try:
-        return graph.invoke(inputs, {"recursion_limit": limit})
+        return graph.invoke(inputs, config)
     except GraphRecursionError:
         return {"messages": [AIMessage("I could not finish this request within my step budget.")]}
 
+        
 def build_prebuilt_graph():
     try:
         from langchain.agents import create_agent

@@ -1,6 +1,7 @@
 from langchain_core.messages import HumanMessage
 from app.graph import build_stage2_graph as build_graph
 
+
 def test_workflow_visits_three_nodes():
     graph = build_graph()
     visited = [list(u)[0] for u in graph.stream(

@@ -1,6 +1,13 @@
 from langchain_core.messages import AIMessage, SystemMessage
 from app.llm import model
 from app.state import State
+from langchain_core.messages import trim_messages
+TRIM = True
+
+def recent(messages):
+    if not TRIM:
+        return messages
+    return trim_messages(messages, strategy="last", max_tokens=20,token_counter=len, start_on="human", include_system=True)
 
 
 def call_model(state: State) -> dict:
@@ -54,7 +61,7 @@ def route_by_intent(state: State) -> str:
 
 def answer_with(instructions: str, state: State) -> dict:
     system = SystemMessage(instructions)
-    reply = model.invoke([system] + state["messages"])
+    reply = model.invoke([system] + recent(state["messages"]))
     return {"messages": [reply]}
 
 def answer_policy(state: State) -> dict:
@@ -76,7 +83,8 @@ model_with_tools = model.bind_tools(TOOLS)
 
 def agent(state: State) -> dict:
     system = SystemMessage("You are an academic advisor. Use tools for course facts and arithmetic.")
-    return {"messages": [model_with_tools.invoke([system] + state["messages"])]}
+    return {"messages": [model_with_tools.invoke([system] + recent(state["messages"]))]}
+
 
 
 def final_answer(state: State) -> dict:

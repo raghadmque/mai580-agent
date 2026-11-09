@@ -1,5 +1,8 @@
 from langchain_core.messages import HumanMessage, AIMessage
 from app.graph import build_graph, safe_invoke
+from functools import partial
+build_graph = partial(build_graph, memory=False)
+
 
 def test_loop_uses_two_tools():
     out = build_graph().invoke({ "messages": [HumanMessage(

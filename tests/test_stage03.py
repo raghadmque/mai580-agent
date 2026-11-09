@@ -1,6 +1,8 @@
 import pytest
 from langchain_core.messages import HumanMessage
 from app.graph import build_graph
+from functools import partial
+build_graph = partial(build_graph, memory=False)
 
 
 @pytest.mark.parametrize(
