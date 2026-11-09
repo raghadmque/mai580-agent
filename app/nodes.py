@@ -60,7 +60,7 @@ def route_by_intent(state: State) -> str:
     return state["intent"]
 
 def answer_with(instructions: str, state: State) -> dict:
-    system = SystemMessage(instructions)
+    system = SystemMessage(instructions + f" Student profile: {state.get('profile', {})}")
     reply = model.invoke([system] + recent(state["messages"]))
     return {"messages": [reply]}
 
@@ -82,10 +82,51 @@ model_with_tools = model.bind_tools(TOOLS)
 
 
 def agent(state: State) -> dict:
-    system = SystemMessage("You are an academic advisor. Use tools for course facts and arithmetic.")
+    system = SystemMessage("You are an academic advisor. Use tools for course facts and arithmetic. "
+                           f"Student profile: {state.get('profile', {})}")
     return {"messages": [model_with_tools.invoke([system] + recent(state["messages"]))]}
 
 
 
 def final_answer(state: State) -> dict:
     return {"messages": [model.invoke(state["messages"])]}
+
+
+# ---------------- Stage 7 ----------------
+from typing import Optional
+from pydantic import BaseModel
+from langgraph.runtime import Runtime
+from app.state import Context
+
+
+class Profile(BaseModel):
+    programme: Optional[str] = None
+    completed: list[str] = []
+    preferences: list[str] = []
+
+
+extractor = model.with_structured_output(Profile)
+
+
+def user_of(runtime):
+    ctx = runtime.context
+    return ctx.user_id if ctx else "anonymous"
+
+
+def load_profile(state: State, runtime: Runtime[Context]) -> dict:
+    item = runtime.store.get(("students", user_of(runtime)), "profile")
+    return {"profile": item.value if item else {}}
+
+
+def remember(state: State, runtime: Runtime[Context]) -> dict:
+    ns = ("students", user_of(runtime))
+    old = runtime.store.get(ns, "profile")
+    current = old.value if old else {}
+    chat = [m for m in state["messages"]
+            if m.type in ("human", "ai") and not getattr(m, "tool_calls", None)]
+    new = extractor.invoke([SystemMessage(
+        f"Current profile: {current}. Update it with any new facts "
+        "the student stated. Keep existing facts unless the student corrected them.")]
+        + chat[-6:])
+    runtime.store.put(ns, "profile", new.model_dump())
+    return {}

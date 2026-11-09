@@ -16,7 +16,9 @@ try:
     from langgraph.checkpoint.memory import InMemorySaver
 except ImportError:
     from langgraph.checkpoint.memory import MemorySaver as InMemorySaver
-
+from langgraph.store.memory import InMemoryStore
+from app.state import Context
+from app.nodes import load_profile, remember
 
 def build_stage1_graph():
     builder = StateGraph(State)
@@ -83,7 +85,7 @@ def build_stage4_graph():
 
     return builder.compile()
 
-def build_graph(checkpointer=None, memory=True):
+def build_stage6_graph(checkpointer=None, memory=True):
     builder = StateGraph(State)
     builder.add_node("classify", classify)
     builder.add_node("answer_policy", answer_policy)
@@ -106,13 +108,41 @@ def build_graph(checkpointer=None, memory=True):
         return builder.compile()
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
 
+def build_graph(checkpointer=None, memory=True, store=None):
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("load_profile", load_profile)
+    builder.add_node("classify", classify)
+    builder.add_node("answer_policy", answer_policy)
+    builder.add_node("answer_general", answer_general)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_node("remember", remember)
+
+    builder.add_edge(START, "load_profile")
+    builder.add_edge("load_profile", "classify")
+    builder.add_conditional_edges(
+        "classify",
+        route_by_intent,
+        {"policy": "answer_policy", "course_info": "agent",
+         "gpa": "agent", "planning": "agent", "other": "answer_general"},
+    )
+    builder.add_edge("answer_policy", "remember")
+    builder.add_edge("answer_general", "remember")
+    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
+    builder.add_edge("tools", "agent")
+    builder.add_edge("remember", END)
+
+    store = store or InMemoryStore()
+    if not memory:
+        return builder.compile(store=store)
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def safe_invoke(graph, inputs, limit=12, config=None):
+def safe_invoke(graph, inputs, limit=15, config=None, context=None):
     config = dict(config or {})
     config["recursion_limit"] = limit
     try:
-        return graph.invoke(inputs, config)
+        return graph.invoke(inputs, config, context=context)
     except GraphRecursionError:
         return {"messages": [AIMessage("I could not finish this request within my step budget.")]}
 

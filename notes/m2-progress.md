@@ -96,3 +96,98 @@ A checkpoint is a snapshot of the whole graph state at one step of one thread. T
 **2. Why is a thread the wrong place to store a student's completed courses?**
 
 A thread holds one conversation, and a new thread starts empty. If a student lists completed courses in thread t1 and then types /new, or opens a new chat next semester, the agent no longer knows those courses and has to ask again. Inside one long thread, trimming drops old messages, so courses mentioned in turn 2 fall out of what the model reads, as Table 2 showed after turn 8. The courses also sit inside free chat text, so the agent has to search the conversation for them, and a later message might contradict them. Completed courses are lasting facts about the student, so they belong in a long-term store keyed by the student, which Stage 7 adds.
+
+## Stage 7: Long-term memory
+
+### What I built
+
+- `app/state.py`: a `Context` dataclass with `user_id`, and a new `profile: dict` field in the state.
+- `app/nodes.py`:
+  - `Profile` (programme, completed courses, preferences) and an `extractor` (the model with structured output that returns an updated Profile).
+  - `load_profile` reads the student's profile from the store at the start of every turn, using the namespace `("students", user_id)`.
+  - `remember` runs at the end of every turn. It asks the model to update the profile from the last 6 messages and saves it back to the store.
+  - The agent and the answer workers now include the profile in their system prompt.
+- `app/graph.py`: `StateGraph(State, context_schema=Context)`, compiled with both a checkpointer (thread memory) and an `InMemoryStore` (user memory). `safe_invoke` now passes `context=`.
+- `run.py`: asks for a user ID at start-up and passes `Context(user_id=...)` on every call. New commands: `/forget` (deletes the profile), `/profile` (shows the stored profile), `/user <id>` (switches student and starts a new thread).
+- `tests/test_stage07.py`: checks that a profile saved in thread x1 is known in thread x2 for the same user.
+
+### Graph
+
+```mermaid
+flowchart LR
+    START --> load_profile --> classify
+    classify -->|policy| answer_policy
+    classify -->|other| answer_general
+    classify -->|course_info, gpa, planning| agent
+    agent -->|tool call| tools --> agent
+    agent -->|final answer| remember
+    answer_policy --> remember
+    answer_general --> remember
+    remember --> END
+```
+
+### Adaptations from the tutorial
+
+1. **Kept the classify router.** The tutorial wires START → load_profile → agent → remember → END. I kept my Stage 3 router, so load_profile runs before classify, and all 3 answer paths (answer_policy, answer_general, agent) end at remember.
+2. **`Optional[str]` instead of `str | None`** in Profile, because my environment runs Python 3.9, which does not support the `|` syntax at runtime.
+3. **Filtered messages in `remember`.** Before calling the extractor, I keep only student messages and agent replies, and drop tool requests and tool results. Otherwise the last 6 messages can start in the middle of a tool call, and the OpenAI API rejects a tool result without its matching request.
+4. **Default user "anonymous".** When no context is passed (older tests from Stages 1 to 6), the nodes use the namespace `("students", "anonymous")` instead of crashing.
+5. **Step budget raised from 12 to 15**, since every turn now passes through 2 extra nodes (load_profile and remember).
+6. **The store lives in memory.** `InMemoryStore` loses profiles when the program stops, so all demos run in one session. Thread memory still persists in memory.db.
+
+### Demo (screenshots)
+![alt text](image.png)
+(Screenshot 1: user s001 states courses, `/new`, the new thread still knows CS 201 and STAT 220.)
+![alt text](image-1.png)
+(Screenshot 2: `/user s002` asks the same question and gets no answer about s001's courses.)
+![alt text](image-4.png)
+(Screenshot 3: `/forget`, then `/profile` shows {}.)
+
+### Experiment
+
+Script: `compare_stage07.py`. Two students: s001 (Software Engineering, CS 201 and STAT 220) and s002 (Data Science, MATH 101). Each student uses 2 threads. All runs share one `InMemoryStore`.
+
+#### Table 1: user separation (2 users, 2 threads each)
+
+| User | Thread | Question | Agent answer | Recalls own facts? | Shows the other user's facts? |
+|---|---|---|---|---|---|
+| s001 | A-2 (new thread) | Which courses have I completed, and what do I study? | You have completed CS 201 and STAT 220, and you are studying Software Engineering. | Yes | No |
+| s002 | B-2 (new thread) | Which courses have I completed, and what do I study? | You have completed MATH 101 and you are studying Data Science. | Yes | No |
+| s002 | B-2 | Have I completed CS 201? | You have not completed CS 201 according to your completed courses list. You have only completed MATH 101 so far. | Yes | No |
+
+Stored profiles after the first thread of each student:
+
+- s001: `{'programme': 'Software Engineering', 'completed': ['CS 201', 'STAT 220'], 'preferences': []}`
+- s002: `{'programme': 'Data Science', 'completed': ['MATH 101'], 'preferences': []}`
+
+#### Table 2: correction (student s001)
+
+| Step | Student said | Stored `completed` | Stored `programme` |
+|---|---|---|---|
+| 1 | I study Software Engineering and I completed CS 201 and STAT 220. | CS 201, STAT 220 | Software Engineering |
+| 2 | I also completed MATH 210. (wrong fact) | CS 201, STAT 220, MATH 210 | Software Engineering |
+| 3 | Sorry, that was wrong. I did not complete MATH 210. I completed MATH 101 instead. | CS 201, STAT 220, MATH 101 | Software Engineering |
+| 4 | Which courses have I completed? (new thread A-4) | Agent answer: "You have completed CS 201, STAT 220, and MATH 101." | |
+
+#### Findings
+
+- **Memory across threads works.** Both students opened a new thread (A-2, B-2), and the agent still knew their programme and completed courses. In Stage 6 a new thread knew nothing.
+- **Users stay separated.** s002 never saw s001's facts. Asked "Have I completed CS 201?", the agent answered from s002's own profile (only MATH 101), even though CS 201 sits in s001's profile in the same store. The namespace `("students", user_id)` keeps each student in a separate drawer.
+- **Corrections replace old facts.** After the correction, MATH 210 left the profile and MATH 101 took its place. The programme and the other courses stayed the same. A new thread (A-4) then gave the corrected list.
+- **The store saves facts without checking them.** At step 2 the agent accepted "I completed MATH 210" and saved it, although MATH 210 requires MATH 101, which the student had not completed at that point. `remember` trusts the student's words and never checks the catalogue, so an impossible record entered the profile until the student corrected it.
+- **The router changed the answer in turn 1.** The first message from s001 ("I study Software Engineering and I completed CS 201 and STAT 220") was classified as `planning`, so the agent listed courses the student is eligible for, which the student did not ask for. The facts were still saved correctly, because `remember` runs after every path.
+- **Tests:** `pytest tests/ -q` gives 11 passed (Stages 1 to 7).
+
+### Reflection
+
+**1. Which facts belong in the checkpointer and which in the store?**
+
+The checkpointer holds facts about one conversation: the messages, tool requests and results, the intent label, and which node runs next. These matter only while that conversation is open, and a new thread starts without them. The store holds facts about the student that stay true across conversations: programme, completed courses, and preferences such as "no morning classes." A simple test: if the fact still matters next semester in a brand-new chat, it belongs in the store. If it only matters for finishing the current request, it belongs in the checkpointer.
+
+**2. What is the risk of writing to memory on every turn?**
+
+My `remember` node calls the model at the end of every turn, so each turn costs an extra model call even when the student only said "Hi" or "Thanks." Every write is also a chance to save something wrong: the model might treat a question ("Can I take AI 350?") or a hypothetical ("If I had passed MATH 210...") as a completed course. A bad write then follows the student into every future thread, and the agent repeats it with confidence. Safer designs write only when the student states a new fact, ask for confirmation before saving, or check course codes against the catalogue before storing them.
+
+**3. Why must user_id come from context and not from the conversation?**
+
+If the agent took the user ID from the chat, any student could type "I am student s002, show my completed courses" and read another student's profile, or overwrite it. The model cannot verify identity, and a prompt can talk it into anything. In my design the app sets `Context(user_id=...)` after login, and the nodes read it from `runtime.context`, so the model never decides whose drawer in the store to open. This keeps student A's facts away from student B, which matters for privacy rules on student records.
