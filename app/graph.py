@@ -19,6 +19,8 @@ except ImportError:
 from langgraph.store.memory import InMemoryStore
 from app.state import Context
 from app.nodes import load_profile, remember, retrieve, grounded_answer
+from app.planning import planner, make_executor, replanner, should_continue
+
 
 def build_stage1_graph():
     builder = StateGraph(State)
@@ -138,7 +140,7 @@ def build_stage7_graph(checkpointer=None, memory=True, store=None):
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, memory=True, store=None, rag="workflow"):
+def build_stage8_graph(checkpointer=None, memory=True, store=None, rag="workflow"):
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("classify", classify)
@@ -174,7 +176,70 @@ def build_graph(checkpointer=None, memory=True, store=None, rag="workflow"):
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def safe_invoke(graph, inputs, limit=15, config=None, context=None):
+def build_agent_graph():
+    """The Stage 5 ReAct loop on its own: agent and tools, no router, no checkpointer."""
+    builder = StateGraph(State)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", tools_condition)
+    builder.add_edge("tools", "agent")
+    return builder.compile()
+
+
+def build_plan_graph():
+    """Stage 9: planner -> executor -> replanner, looping until the plan is empty."""
+    builder = StateGraph(State)
+    builder.add_node("planner", planner)
+    builder.add_node("executor", make_executor(build_agent_graph()))
+    builder.add_node("replanner", replanner)
+    builder.add_edge(START, "planner")
+    builder.add_edge("planner", "executor")
+    builder.add_edge("executor", "replanner")
+    builder.add_conditional_edges("replanner", should_continue)
+    return builder.compile()
+
+
+def build_graph(checkpointer=None, memory=True, store=None, rag="workflow", plan=True):
+    builder = StateGraph(State, context_schema=Context)
+    builder.add_node("load_profile", load_profile)
+    builder.add_node("classify", classify)
+    builder.add_node("answer_policy", answer_policy)
+    builder.add_node("retrieve", retrieve)
+    builder.add_node("grounded_answer", grounded_answer)
+    builder.add_node("answer_general", answer_general)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_node("plan_flow", build_plan_graph())
+    builder.add_node("remember", remember)
+
+    policy_route = {"none": "answer_policy", "workflow": "retrieve", "agentic": "agent"}[rag]
+    planning_route = "plan_flow" if plan else "agent"
+
+    builder.add_edge(START, "load_profile")
+    builder.add_edge("load_profile", "classify")
+    builder.add_conditional_edges(
+        "classify",
+        route_by_intent,
+        {"policy": policy_route, "course_info": "agent",
+         "gpa": "agent", "planning": planning_route, "other": "answer_general"},
+    )
+    builder.add_edge("answer_policy", "remember")
+    builder.add_edge("retrieve", "grounded_answer")
+    builder.add_edge("grounded_answer", "remember")
+    builder.add_edge("answer_general", "remember")
+    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
+    builder.add_edge("tools", "agent")
+    builder.add_edge("plan_flow", "remember")
+    builder.add_edge("remember", END)
+
+    store = store or InMemoryStore()
+    if not memory:
+        return builder.compile(store=store)
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
+
+
+def safe_invoke(graph, inputs, limit=30, config=None, context=None):
     config = dict(config or {})
     config["recursion_limit"] = limit
     try:

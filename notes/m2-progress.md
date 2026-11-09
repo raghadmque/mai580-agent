@@ -277,6 +277,10 @@ Notes on the table:
 | Workflow RAG | 12 | Q7 states the probation load rule backwards ("at least 12 credit hours", policy: "no more than 12"). Q11 slightly misreads when the "I" is replaced. Q9 asked for a course code instead of answering. |
 | Agentic RAG | 13 | Answers match the policies but carry no citations. Q9 and Q14 asked a clarifying question instead of searching. |
 
+#### Tests pass all
+
+![alt text](image-7.png)
+
 #### Findings
 
 - **RAG fixed the facts.** Without RAG, the model gave generic or wrong rules with no source (0/15 citations). With workflow RAG, 13 of 15 answers cited the correct file and used the exact numbers from my policies (week 10, 9 summer credits, 132 credit hours, 10 working days).
