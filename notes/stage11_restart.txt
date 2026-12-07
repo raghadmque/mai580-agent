@@ -1,0 +1,11 @@
+$ python restart_stage11.py start
+>>> approval node started
+Paused for approval: True
+Request: {'question': 'Approve these actions?', 'tool_calls': [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Fall'}, 'id': 'call_jBcQZmcd5oYenPsnR6P08n6g'}]}
+Now the program stops. Run: python restart_stage11.py resume
+
+----- the program has ended. A new program starts: -----
+$ python restart_stage11.py resume
+Pending approval found after restart: (Interrupt(value={'question': 'Approve these actions?', 'tool_calls': [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Fall'}, 'id': 'call_jBcQZmcd5oYenPsnR6P08n6g'}]}, id='b9d931df0f71e19908c1ade475838d7f'),)
+>>> approval node started
+agent> You have been registered in SE 301 for the Fall semester. If you need any more assistance, feel free to ask!

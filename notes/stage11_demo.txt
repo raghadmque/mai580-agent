@@ -1,0 +1,30 @@
+
+===== APPROVE =====
+you> Register me in SE 301 for Fall.
+>>> approval node started
+APPROVAL NEEDED: [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Fall'}, 'id': 'call_rtPBKxV1oOjwF8nBlX1WTXBt'}]
+advisor decision: {'action': 'approve'}
+>>> approval node started
+tool result: MOCK: registered in SE 301 for Fall
+agent> You have been registered in SE 301 for the Fall semester. If you need any more assistance, feel free to ask!
+messages in thread: ['human', 'ai', 'tool', 'ai']
+
+===== REJECT =====
+you> Register me in SE 301 for Fall.
+>>> approval node started
+APPROVAL NEEDED: [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Fall'}, 'id': 'call_v53XkgTWYoVHBRZwuOGnJfA5'}]
+advisor decision: {'action': 'reject', 'reason': 'Missing prerequisite'}
+>>> approval node started
+tool result: Rejected by advisor: Missing prerequisite
+agent> You cannot register for SE 301 in the Fall semester because you have not completed the prerequisite(s) for this course. If you tell me which courses you have completed, I can check which courses you are eligible to register for now.
+messages in thread: ['human', 'ai', 'tool', 'ai']
+
+===== EDIT =====
+you> Register me in SE 301 for Fall.
+>>> approval node started
+APPROVAL NEEDED: [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Fall'}, 'id': 'call_7q8bM0mQheJfwXM4YvRKH97U'}]
+advisor decision: {'action': 'edit', 'tool_calls': [{'name': 'register_course', 'args': {'code': 'SE 301', 'semester': 'Spring'}, 'id': 'call_7q8bM0mQheJfwXM4YvRKH97U', 'type': 'tool_call'}]}
+>>> approval node started
+tool result: MOCK: registered in SE 301 for Spring
+agent> I have registered you in SE 301 for the Spring semester. If you intended to register for the Fall semester specifically, please let me know.
+messages in thread: ['human', 'ai', 'tool', 'ai']

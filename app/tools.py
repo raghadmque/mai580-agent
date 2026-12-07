@@ -54,3 +54,12 @@ TOOLS = [calculate_gpa, get_course, check_prerequisites, get_timetable, find_eli
 from app.rag import search_policies
 
 TOOLS.append(search_policies)
+
+@tool
+def register_course(code: str, semester: str) -> str:
+    """Register the current student in a course. This WRITES to the registration system."""
+    return f"MOCK: registered in {code} for {semester}"
+
+
+TOOLS.append(register_course)
+WRITE_TOOLS = {"register_course"}

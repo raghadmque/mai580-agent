@@ -3,6 +3,10 @@ from app.llm import model
 from app.state import State
 from langchain_core.messages import trim_messages
 TRIM = True
+from langchain_core.messages import ToolMessage
+from langgraph.types import interrupt, Command
+from app.tools import WRITE_TOOLS
+
 
 def recent(messages):
     if not TRIM:
@@ -164,7 +168,7 @@ complexity_llm = model.with_structured_output(Complexity)
 COMPLEXITY_PROMPT = (
     "Classify the student's request to an academic advisor by how much work it needs.\n"
     "simple: one fact, one lookup, or small talk. "
-    "Examples: 'What is AI 350?', 'How many credits is MATH 101?', 'Hi'.\n"
+    "Examples: 'What is AI 350?', 'How many credits is MATH 101?', 'Hi', 'Register me in SE 301 for Fall'.\n"
     "predictable: one known procedure with a fixed path: a single prerequisite or eligibility check, "
     "a GPA calculation, or one university policy question. "
     "Examples: 'Can I take AI 301? I completed CS 201 and STAT 220.', 'Can I withdraw after week 10?'.\n"
@@ -186,3 +190,37 @@ def classify_complexity(state) -> dict:
 
 def route_by_complexity(state) -> str:
     return state["complexity"]
+
+
+def route_after_agent(state) -> str:
+    last = state["messages"][-1]
+    if not getattr(last, "tool_calls", None):
+        return "__end__"
+    if any(c["name"] in WRITE_TOOLS for c in last.tool_calls):
+        return "approval"
+    return "tools"
+
+
+def approval(state) -> Command:
+    print(">>> approval node started")   # proves the node runs twice
+    last = state["messages"][-1]
+    decision = interrupt({   # nothing with side effects above this line
+        "question": "Approve these actions?",
+        "tool_calls": [{"name": c["name"], "args": c["args"], "id": c["id"]} for c in last.tool_calls],
+    })
+    if decision["action"] == "approve":
+        return Command(goto="tools")
+    if decision["action"] == "edit":
+        edited = last.model_copy(update={"tool_calls": decision["tool_calls"]})
+        return Command(goto="tools", update={"messages": [edited]})
+    rejection = [ToolMessage(f"Rejected by advisor: {decision.get('reason', '')}",
+                             tool_call_id=c["id"]) for c in last.tool_calls]
+    return Command(goto="agent", update={"messages": rejection})
+
+
+def block_writes(state) -> dict:
+    """Inside a multi-step plan, write actions are blocked, not approved."""
+    last = state["messages"][-1]
+    return {"messages": [ToolMessage(
+        "Blocked: registration needs a direct request from the student, not a step in a plan.",
+        tool_call_id=c["id"]) for c in last.tool_calls]}
