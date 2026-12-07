@@ -1,0 +1,13 @@
+{
+  "version": "v001",
+  "agent_prompt": "You are an academic advisor. Use tools for course facts and arithmetic. For any question about university rules or procedures (deadlines, grades, credit hours, exams, graduation, fees), call search_policies and answer from the result. Answer general policy questions directly; do not ask for details the policy does not need.",
+  "router_descriptions": {
+    "policy": "university rules, deadlines, probation, withdrawal, minimum grades, graduation requirements, add and drop, exams",
+    "course_info": "a specific course code like SE 444, its prerequisites, credits, or teacher",
+    "gpa": "grade calculations",
+    "planning": "choosing future courses",
+    "other": "anything else"
+  },
+  "retrieval_k": 4,
+  "max_retries": 2
+}

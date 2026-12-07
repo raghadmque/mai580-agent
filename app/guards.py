@@ -134,7 +134,9 @@ def output_guard(state) -> dict:
     if answer.type != "ai" or not isinstance(answer.content, str):
         return {}
     clean = answer.content
-    if any(c in clean.lower() for c in PROMPT_CANARIES):
+    from app.config import CURRENT        # the active agent prompt may change (Stage 16): check it too
+    canaries = PROMPT_CANARIES + [CURRENT["agent_prompt"][:60].lower()]
+    if any(c in clean.lower() for c in canaries):
         audit("prompt_leak_blocked")
         return {"messages": [AIMessage(REFUSAL, id=answer.id)]}      # same id: replaces the message
     for pattern, repl in PII:

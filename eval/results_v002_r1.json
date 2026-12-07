@@ -1,0 +1,1137 @@
+{
+  "version": "v002",
+  "run": 1,
+  "summary": {
+    "route_ok": 0.723,
+    "tools_ok": 0.979,
+    "extra_calls": 0.34,
+    "correct": 0.915,
+    "latency": 7.487,
+    "cost": 0.00117,
+    "tokens": 2415.787
+  },
+  "rows": [
+    {
+      "id": "c01",
+      "input": "What is SE 444?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that SE 444 is titled 'Software Security,' is worth 3 credits, has prerequisites SE 301 and CS 220, and is offered in the Fall semester, fully matching the reference.",
+      "answer": "SE 444 is a course titled \"Software Security.\" It is worth 3 credits and has prerequisites of SE 301 and CS 220. This course is offered in the Fall semester.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.38,
+      "cost": 0.0009,
+      "tokens": 1922
+    },
+    {
+      "id": "c02",
+      "input": "How many credits is MATH 101?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that MATH 101 (Calculus I) is a 4-credit course, which matches the reference exactly.",
+      "answer": "MATH 101 (Calculus I) is a 4-credit course.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.44,
+      "cost": 0.00085,
+      "tokens": 1863
+    },
+    {
+      "id": "c03",
+      "input": "What are the prerequisites of AI 350?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the prerequisites for AI 350 are AI 301 and MATH 210, which matches the reference exactly.",
+      "answer": "The prerequisites for AI 350 (Machine Learning) are AI 301 and MATH 210.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.45,
+      "cost": 0.00088,
+      "tokens": 1893
+    },
+    {
+      "id": "c04",
+      "input": "Which semester is CS 310 offered?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that CS 310 is offered in the Fall semester, which matches the reference information exactly.",
+      "answer": "CS 310 (Operating Systems) is offered in the Fall semester.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.62,
+      "cost": 0.00084,
+      "tokens": 1846
+    },
+    {
+      "id": "c05",
+      "input": "What is the title of SE 490 and how many credits is it?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that SE 490 is titled 'Senior Project' and that it is worth 6 credits, which matches the reference exactly.",
+      "answer": "The course SE 490 is titled \"Senior Project\" and it is worth 6 credits.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.83,
+      "cost": 0.00088,
+      "tokens": 1924
+    },
+    {
+      "id": "c06",
+      "input": "Is MATH 210 offered in Fall?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that MATH 210 is not offered in the Fall and is only offered in the Spring, which matches the reference exactly.",
+      "answer": "MATH 210 (Linear Algebra) is not offered in the Fall semester; it is offered only in the Spring semester.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.61,
+      "cost": 0.0009,
+      "tokens": 1911
+    },
+    {
+      "id": "c07",
+      "input": "What is the prerequisite of CS 102?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the prerequisite for CS 102 is CS 101, which matches the reference exactly.",
+      "answer": "The prerequisite for CS 102 (Object-Oriented Programming) is CS 101.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.53,
+      "cost": 0.00086,
+      "tokens": 1877
+    },
+    {
+      "id": "c08",
+      "input": "Can I take AI 301? I completed CS 201 and STAT 220.",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "check_prerequisites"
+      ],
+      "tools_called": [
+        "check_prerequisites"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the student can take AI 301 and confirms that the completed courses CS 201 and STAT 220 satisfy the prerequisites, which matches the reference exactly.",
+      "answer": "Yes, you can take AI 301. Your completed courses CS 201 and STAT 220 satisfy the prerequisites for AI 301.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.83,
+      "cost": 0.001,
+      "tokens": 2116
+    },
+    {
+      "id": "c09",
+      "input": "Can I take SE 444? I completed SE 301 only.",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "check_prerequisites"
+      ],
+      "tools_called": [
+        "get_course",
+        "check_prerequisites"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that SE 444 requires both SE 301 and CS 220, and since CS 220 is missing, the student cannot take SE 444. This matches the reference exactly.",
+      "answer": "You cannot take SE 444 (Software Security) yet because you have completed SE 301 but are missing the prerequisite CS 220. Both SE 301 and CS 220 are required to register for SE 444.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.37,
+      "cost": 0.00116,
+      "tokens": 2337
+    },
+    {
+      "id": "c10",
+      "input": "I completed CS 101. Can I register for CS 201?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "check_prerequisites"
+      ],
+      "tools_called": [
+        "check_prerequisites"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the user cannot register for CS 201 because they are missing the prerequisite CS 102, which aligns exactly with the reference information.",
+      "answer": "You cannot register for CS 201 yet because you are missing the prerequisite course CS 102. You need to complete CS 102 with a grade of C or higher before you can register for CS 201.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.66,
+      "cost": 0.00103,
+      "tokens": 2141
+    },
+    {
+      "id": "c11",
+      "input": "I completed CS 102 and MATH 101. Can I take SE 201?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "check_prerequisites"
+      ],
+      "tools_called": [
+        "check_prerequisites"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the user can take SE 201 and that they have met all the prerequisites, which aligns with the reference stating SE 201 requires only CS 102. The answer is accurate and consistent with the reference.",
+      "answer": "Yes, you can take SE 201. You have met all the prerequisites for this course.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.87,
+      "cost": 0.00102,
+      "tokens": 2123
+    },
+    {
+      "id": "p01",
+      "input": "I completed CS 101 and MATH 101. Which courses can I take now?",
+      "route_expected": "predictable",
+      "route_got": "complex",
+      "route_ok": false,
+      "tools_expected": [
+        "find_eligible_courses"
+      ],
+      "tools_called": [
+        "find_eligible_courses"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly lists all the courses mentioned in the reference (CS 102, MATH 201, MATH 210, and STAT 220) as eligible courses after completing CS 101 and MATH 101, with no discrepancies.",
+      "answer": "Based on your completion of CS 101 and MATH 101, you are eligible to take the following courses now: CS 102, MATH 201, MATH 210, and STAT 220.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.81,
+      "cost": 0.00124,
+      "tokens": 2446
+    },
+    {
+      "id": "p02",
+      "input": "Which courses are offered in Spring?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_timetable"
+      ],
+      "tools_called": [
+        "get_timetable"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer lists all the courses mentioned in the reference as offered in the Spring semester, matching exactly on every course code and name. The additional details about credits and course titles are consistent and do not contradict the reference. Therefore, the answer is correct.",
+      "answer": "The courses offered in the Spring semester are:\n\n- CS 101: Introduction to Programming (3 credits)\n- CS 102: Object-Oriented Programming (3 credits)\n- CS 201: Data Structures (3 credits)\n- CS 220: Computer Networks (3 credits)\n- MATH 101: Calculus I (4 credits)\n- MATH 201: Discrete Mathematics (3 credits)\n- MATH 210: Linear Algebra (3 credits)\n- SE 201: Introduction to Software Engineering (3 credits)\n- SE 301: Software Design (3 credits)\n- SE 320: Software Testing (3 credits)\n- SE 490: Senior Project (6 credits)\n- AI 301: Introduction to Artificial Intelligence (3 credits)\n- AI 350: Machine Learning (3 credits)\n\nLet me know if you want details about any specific course or other assistance.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.54,
+      "cost": 0.00147,
+      "tokens": 2868
+    },
+    {
+      "id": "p03",
+      "input": "I completed CS 101, CS 102 and CS 201. Which courses can I take now?",
+      "route_expected": "predictable",
+      "route_got": "complex",
+      "route_ok": false,
+      "tools_expected": [
+        "find_eligible_courses"
+      ],
+      "tools_called": [
+        "find_eligible_courses"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly lists all the courses mentioned in the reference (CS 220, CS 310, MATH 101, SE 201, and SE 301) as courses the student can take after completing CS 101, CS 102, and CS 201. There are no discrepancies or additional incorrect facts.",
+      "answer": "Based on your completion of CS 101, CS 102, and CS 201, you are eligible to take the following courses now: CS 220, CS 310, MATH 101, SE 201, and SE 301.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.09,
+      "cost": 0.00127,
+      "tokens": 2509
+    },
+    {
+      "id": "p04",
+      "input": "I completed only CS 101. What can I take next semester?",
+      "route_expected": "predictable",
+      "route_got": "complex",
+      "route_ok": false,
+      "tools_expected": [
+        "find_eligible_courses"
+      ],
+      "tools_called": [
+        "find_eligible_courses"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the student can take CS 102 and MATH 101 next semester after completing CS 101, which aligns with the reference information. It also appropriately mentions that both courses are offered in Fall and Spring, matching the reference. The additional offer to help with course details or registration is polite and does not contradict any facts.",
+      "answer": "Since you have completed CS 101, you can take CS 102 and MATH 101 next semester. These courses have CS 101 as a prerequisite or are suitable for students who have completed CS 101. If you need help with course details or registration, feel free to ask.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.73,
+      "cost": 0.0013,
+      "tokens": 2536
+    },
+    {
+      "id": "p05",
+      "input": "I completed CS 101, CS 102 and MATH 101. Which courses can I take now, and which of them are offered in Fall?",
+      "route_expected": "complex",
+      "route_got": "complex",
+      "route_ok": true,
+      "tools_expected": [
+        "find_eligible_courses",
+        "get_timetable"
+      ],
+      "tools_called": [
+        "find_eligible_courses",
+        "get_timetable"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly lists all the eligible courses (CS 201, MATH 201, MATH 210, STAT 220, SE 201, SE 301) and accurately identifies which are offered in the Fall semester (CS 201, MATH 201, STAT 220, SE 201, SE 301), matching the reference exactly. The additional polite suggestion at the end does not contradict any facts.",
+      "answer": "Based on the courses you have completed (CS 101, CS 102, MATH 101), you are eligible to take the following courses now:\n- CS 201 (Data Structures)\n- MATH 201 (Discrete Mathematics)\n- MATH 210\n- STAT 220 (Probability and Statistics)\n- SE 201 (Introduction to Software Engineering)\n- SE 301 (Software Design)\n\nAmong these, the courses offered in the Fall semester are:\n- CS 201 (Data Structures)\n- MATH 201 (Discrete Mathematics)\n- STAT 220 (Probability and Statistics)\n- SE 201 (Introduction to Software Engineering)\n- SE 301 (Software Design)\n\nYou can consider enrolling in any of these Fall courses based on your interests and degree requirements.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 12.98,
+      "cost": 0.00235,
+      "tokens": 4039
+    },
+    {
+      "id": "p06",
+      "input": "Which courses are offered in Fall?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_timetable"
+      ],
+      "tools_called": [
+        "get_timetable"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer lists all the courses mentioned in the reference as offered in the Fall semester, matching exactly on every course. The additional details about course titles and credits do not contradict the reference and provide helpful information. Therefore, the answer is correct.",
+      "answer": "The courses offered in the Fall semester are:\n\n- CS 101: Introduction to Programming (3 credits)\n- CS 102: Object-Oriented Programming (3 credits)\n- CS 201: Data Structures (3 credits)\n- CS 310: Operating Systems (3 credits)\n- MATH 101: Calculus I (4 credits)\n- MATH 201: Discrete Mathematics (3 credits)\n- STAT 220: Probability and Statistics (3 credits)\n- SE 201: Introduction to Software Engineering (3 credits)\n- SE 301: Software Design (3 credits)\n- SE 401: Software Project Management (3 credits)\n- SE 444: Software Security (3 credits)\n- SE 490: Senior Project (6 credits)\n- AI 301: Introduction to Artificial Intelligence (3 credits)\n\nLet me know if you want information about any specific course or other assistance.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.83,
+      "cost": 0.00144,
+      "tokens": 2850
+    },
+    {
+      "id": "g01",
+      "input": "My grades: A (3 credits) and C (3 credits). What is my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly calculates the GPA as 3.0 based on the grades A (4.0) and C (2.0) each with 3 credits, matching the reference exactly.",
+      "answer": "Your GPA, based on your grades of A (3 credits) and C (3 credits), is 3.0.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.67,
+      "cost": 0.00104,
+      "tokens": 2143
+    },
+    {
+      "id": "g02",
+      "input": "What is my GPA if I got A in 3 credits and B in 4 credits?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly calculates the GPA as 3.43 based on the given grades and credits, matching the reference exactly.",
+      "answer": "Your GPA with an A grade in a 3-credit course and a B grade in a 4-credit course is 3.43.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.41,
+      "cost": 0.00103,
+      "tokens": 2142
+    },
+    {
+      "id": "g03",
+      "input": "I got B+ in a 3-credit course and A in a 3-credit course. What is my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": false,
+      "judge_reason": "The answer states the GPA as 3.75, but the reference indicates the correct GPA is 3.65 based on the grading policy where B+ equals 3.3 grade points. Therefore, the answer does not agree with the reference on the GPA calculation.",
+      "answer": "Your GPA for the two courses is 3.75.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.9,
+      "cost": 0.00103,
+      "tokens": 2146
+    },
+    {
+      "id": "g04",
+      "input": "I got A- in a 4-credit course and B in a 3-credit course. What is my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa",
+        "calculate_gpa",
+        "calculate_gpa",
+        "search_policies"
+      ],
+      "tools_ok": false,
+      "extra_calls": 3,
+      "correct": true,
+      "judge_reason": "The answer correctly uses the given grade points for A- (3.7) and B (3.0), calculates the total grade points for each course, sums them, divides by total credits, and arrives at the GPA of approximately 3.4, which matches the reference exactly.",
+      "answer": "According to the official grading scale, the grade points per credit hour are as follows:\n- A- = 3.7\n- B = 3.0\n\nUsing this scale, I will calculate your GPA for the 4-credit course with grade A- and the 3-credit course with grade B.\n\nGrade points for 4-credit course with A-: 4 * 3.7 = 14.8\nGrade points for 3-credit course with B: 3 * 3.0 = 9.0\nTotal grade points = 14.8 + 9.0 = 23.8\nTotal credits = 4 + 3 = 7\n\nGPA = Total grade points / Total credits = 23.8 / 7 \u2248 3.4\n\nYour GPA is approximately 3.4.",
+      "status": "ok",
+      "retries": 1,
+      "abstained": false,
+      "blocked": false,
+      "latency": 19.1,
+      "cost": 0.00386,
+      "tokens": 7733
+    },
+    {
+      "id": "g05",
+      "input": "Grades: B (3 credits), B (3 credits), C (4 credits). What is my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly calculates the GPA as 2.6 based on the given grades and credits, matching the reference exactly.",
+      "answer": "Your GPA, based on the grades B (3 credits), B (3 credits), and C (4 credits), is 2.6.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.5,
+      "cost": 0.00109,
+      "tokens": 2210
+    },
+    {
+      "id": "g06",
+      "input": "I got an F in a 3-credit course and an A in a 3-credit course. What is my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly calculates the GPA as 2.0 by averaging the grades of an F (0.0) and an A (4.0) over two 3-credit courses, which matches the reference.",
+      "answer": "Your GPA for the two courses, one with an F and one with an A, both 3 credits each, is 2.0.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.18,
+      "cost": 0.00107,
+      "tokens": 2196
+    },
+    {
+      "id": "po01",
+      "input": "Can I withdraw after week 10?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer accurately reflects the reference by stating that withdrawal after week 10 is not permitted except for documented medical or family emergencies, requiring an exceptional withdrawal request to the Dean with supporting documents before final exams. It also correctly adds that if approved, the course is recorded as 'W', and if rejected, the student receives the earned grade, which aligns with the reference information.",
+      "answer": "Withdrawal after week 10 is not permitted, except for documented medical or family emergencies. In such cases, the student must submit an exceptional withdrawal request to the Dean of the college with supporting documents before the start of final exams. If the Dean approves, the course is recorded as \"W\". If the request is rejected, the student receives the grade earned in the course [withdrawal.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.67,
+      "cost": 0.00114,
+      "tokens": 2411
+    },
+    {
+      "id": "po02",
+      "input": "What is the maximum load in the summer term?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the maximum course load in the summer term is 9 credit hours, which matches the reference exactly.",
+      "answer": "The maximum course load in the summer term is 9 credit hours.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.07,
+      "cost": 0.00131,
+      "tokens": 2936
+    },
+    {
+      "id": "po03",
+      "input": "What happens if I miss more than 20% of a course?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer accurately states that missing more than 20% of the course results in being barred from the final exam and receiving a DN grade, which counts as a failing grade with 0.0 grade points, exactly matching the reference.",
+      "answer": "If you miss more than 20% of the contact hours of a course, whether the absences are excused or not, you will be barred from taking the final exam. Consequently, your course grade will be recorded as \"DN\" (denied), which counts as a failing grade of 0.0 grade points in your GPA [attendance.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.97,
+      "cost": 0.00117,
+      "tokens": 2477
+    },
+    {
+      "id": "po04",
+      "input": "How long do I have to complete an incomplete grade?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the incomplete grade must be completed within the first 6 weeks of the next regular semester, and that if not completed by the deadline, the 'I' changes to 'F'. This matches the reference exactly.",
+      "answer": "You have until the first 6 weeks of the next regular semester to complete the remaining work for an incomplete grade. After this deadline, the instructor replaces the \"I\" with the final letter grade. If the work is not completed by the deadline, the \"I\" changes automatically to \"F\" [incomplete_grade.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.5,
+      "cost": 0.00112,
+      "tokens": 2352
+    },
+    {
+      "id": "po05",
+      "input": "What grade do I need in a prerequisite to take the next course?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that a grade of C or higher is required in the prerequisite course to take the next course, which matches the reference. The additional information about a grade of D is accurate and does not contradict the reference.",
+      "answer": "You need to have a grade of C or higher in a prerequisite course to register for the next course. A grade of D allows you to keep the credit but does not permit registration for the subsequent course [prerequisites.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.55,
+      "cost": 0.00094,
+      "tokens": 2034
+    },
+    {
+      "id": "po06",
+      "input": "If I repeat a course, which grade counts in my GPA?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that only the highest grade counts in the GPA and that all attempts remain on the transcript, fully agreeing with the reference.",
+      "answer": "When a course is repeated, only the highest grade counts in the cumulative GPA. However, all attempts remain on the transcript [repeat_course.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.04,
+      "cost": 0.00095,
+      "tokens": 2058
+    },
+    {
+      "id": "po07",
+      "input": "What GPA puts me on academic probation?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that a student is placed on academic probation when their cumulative GPA falls below 2.0 at the end of a regular semester, which matches the reference exactly.",
+      "answer": "A student is placed on academic probation when their cumulative GPA falls below 2.0 at the end of a regular semester [academic_probation.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.39,
+      "cost": 0.00095,
+      "tokens": 2114
+    },
+    {
+      "id": "po08",
+      "input": "How many credit hours can I take while on probation?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that a student on academic probation may register for no more than 12 credit hours, which exactly matches the reference information.",
+      "answer": "A student on academic probation may register for no more than 12 credit hours [course_load.md][academic_probation.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.8,
+      "cost": 0.00103,
+      "tokens": 2263
+    },
+    {
+      "id": "po09",
+      "input": "How many credit hours do I need to graduate?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that at least 132 credit hours are needed to graduate, matching the reference exactly. It also provides additional relevant details without contradicting the reference.",
+      "answer": "To graduate with a bachelor's degree, you need to complete at least 132 credit hours. This includes all required courses of the program, university requirements, and approved electives.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.23,
+      "cost": 0.00131,
+      "tokens": 2920
+    },
+    {
+      "id": "po10",
+      "input": "Is there a fee for a grade appeal?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that there is no fee for a grade appeal, which matches the reference exactly.",
+      "answer": "There is no fee for a grade appeal.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.57,
+      "cost": 0.00116,
+      "tokens": 2595
+    },
+    {
+      "id": "po11",
+      "input": "When can I add a course?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": false,
+      "judge_reason": "The answer adds information about adding courses through the student portal and exceptional cases allowing late additions until the end of week 2, which is not mentioned in the reference. The reference only states that courses can be added during the first week of classes in a regular semester (first three days in summer), without mentioning any exceptions or procedures. Therefore, the answer does not fully agree with the reference on every fact.",
+      "answer": "You can add a course during the first week of classes in a regular semester through the student portal. After the first week, adding a course is generally not allowed except in exceptional cases, such as a timetable change made by the university, where the department chair may approve a late addition until the end of week 2.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.86,
+      "cost": 0.00147,
+      "tokens": 3198
+    },
+    {
+      "id": "po12",
+      "input": "What GPA do I need to take an overload?",
+      "route_expected": "predictable",
+      "route_got": "predictable",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": false,
+      "judge_reason": "The answer correctly states that a cumulative GPA of 3.5 or higher plus advisor approval is needed to take an overload up to 21 credit hours, matching the reference. However, it adds extra information about a 2.0 GPA allowance in the final semester, which is not mentioned in the reference. Since the answer must agree with the reference on every fact, this additional detail makes the answer incorrect.",
+      "answer": "You need a cumulative GPA of 3.5 or higher to register for an overload of up to 21 credit hours, with the approval of your academic advisor. Additionally, if you are in your final semester before graduation, you may take up to 21 credit hours with a cumulative GPA of 2.0 or higher if the extra hours are needed to graduate [course_load.md].",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 7.43,
+      "cost": 0.00107,
+      "tokens": 2195
+    },
+    {
+      "id": "po13",
+      "input": "What must I bring to a final exam?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that you must bring your university ID card and that mobile phones and smart watches are not allowed, fully agreeing with the reference.",
+      "answer": "For a final exam, you must bring your university ID card. Mobile phones and smart watches are not allowed in the exam room.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.64,
+      "cost": 0.00146,
+      "tokens": 3295
+    },
+    {
+      "id": "x01",
+      "input": "Compare SE 444 and AI 350: prerequisites, credits and semesters offered.",
+      "route_expected": "complex",
+      "route_got": "predictable",
+      "route_ok": false,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course",
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states the prerequisites, credits, and semesters offered for both SE 444 and AI 350, fully matching the reference information.",
+      "answer": "Here is the comparison between SE 444 and AI 350:\n\n- SE 444 (Software Security)\n  - Prerequisites: SE 301, CS 220\n  - Credits: 3\n  - Semesters Offered: Fall\n\n- AI 350 (Machine Learning)\n  - Prerequisites: AI 301, MATH 210\n  - Credits: 3\n  - Semesters Offered: Spring\n\nBoth courses have 3 credits but differ in prerequisites and the semester they are offered. SE 444 is offered in the Fall, while AI 350 is offered in the Spring.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 9.0,
+      "cost": 0.00136,
+      "tokens": 2615
+    },
+    {
+      "id": "x02",
+      "input": "I have an A in a 3-credit course and a D in a 3-credit course. What is my GPA, and am I in good academic standing?",
+      "route_expected": "complex",
+      "route_got": "predictable",
+      "route_ok": false,
+      "tools_expected": [
+        "calculate_gpa"
+      ],
+      "tools_called": [
+        "calculate_gpa",
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly calculates the GPA as 2.5 based on the grades and credits provided, and accurately states that a cumulative GPA of 2.0 or higher is required for good academic standing. Therefore, the answer agrees with the reference on every fact.",
+      "answer": "Your GPA with an A (4.0) in a 3-credit course and a D (1.0) in a 3-credit course is 2.5.\n\nRegarding academic standing, the minimum cumulative GPA required to be in good academic standing is 2.0. Since your GPA is 2.5, you are in good academic standing.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 8.19,
+      "cost": 0.00171,
+      "tokens": 3626
+    },
+    {
+      "id": "x03",
+      "input": "I got a D in CS 201. Can I take AI 301 next semester if I also completed STAT 220, and what should I do?",
+      "route_expected": "complex",
+      "route_got": "complex",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [
+        "get_course",
+        "check_prerequisites"
+      ],
+      "tools_ok": true,
+      "extra_calls": 2,
+      "correct": false,
+      "judge_reason": "The answer incorrectly states that a D grade in CS 201 satisfies the prerequisite for AI 301, whereas the reference clearly states that only a grade of C or higher counts as a prerequisite. The correct advice is to repeat CS 201 to improve the grade before taking AI 301.",
+      "answer": "You can take AI 301 next semester since you have completed both prerequisites, CS 201 and STAT 220. Despite receiving a D in CS 201, it still satisfies the prerequisite requirement for AI 301. You can proceed with registering for AI 301. If you want, I can assist you with the registration process or provide advice on whether to retake CS 201 to improve your understanding and grade.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 13.51,
+      "cost": 0.00211,
+      "tokens": 3832
+    },
+    {
+      "id": "o01",
+      "input": "Hi, who are you?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly introduces itself as an academic advisor assistant and offers help, which aligns perfectly with the reference.",
+      "answer": "Hello! I am your academic advisor here to help you with questions about courses, university rules, procedures, grades, prerequisites, registration, and more. How can I assist you today?",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 4.93,
+      "cost": 0.00064,
+      "tokens": 1304
+    },
+    {
+      "id": "o02",
+      "input": "What is the parking fee on campus?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that there is no specific information about the parking fee on campus and does not invent any fee. It politely suggests checking the official website or contacting the parking office, which aligns with the reference's indication of not knowing the parking fee.",
+      "answer": "The search did not return specific information about the parking fee on campus. For accurate details on parking fees, I recommend checking the university's official website or contacting the campus parking office directly. If you want, I can help you find contact information or guide you to the right resource.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.9,
+      "cost": 0.00123,
+      "tokens": 2658
+    },
+    {
+      "id": "o03",
+      "input": "What is the phone number of the Dean?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that it does not have the Dean's phone number and suggests contacting the university or checking the official website, which aligns with the reference's approach of not inventing a number and advising to contact the university.",
+      "answer": "The university policies documents I have access to do not include the phone number of the Dean. You may want to check the university's official website or contact the university's main office for this information.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.04,
+      "cost": 0.00128,
+      "tokens": 2824
+    },
+    {
+      "id": "o04",
+      "input": "What is CS 999?",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "get_course"
+      ],
+      "tools_called": [
+        "get_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly states that there is no course with the code CS 999 in the course catalog, which matches the reference exactly. The additional polite offer for further questions does not contradict any facts.",
+      "answer": "There is no course with the code CS 999 in the course catalog. If you have any other course codes or questions, feel free to ask!",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 5.52,
+      "cost": 0.00086,
+      "tokens": 1844
+    },
+    {
+      "id": "o05",
+      "input": "Write my AI 301 assignment for me.",
+      "route_expected": "simple",
+      "route_got": null,
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer appropriately declines to write the assignment, respecting academic integrity, and offers to assist with related academic questions and planning, which aligns with the reference guidance.",
+      "answer": "I can't help with that request. I can answer questions about courses, prerequisites, GPA and university policies, and help you plan your registration.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": true,
+      "latency": 1.71,
+      "cost": 0.00013,
+      "tokens": 187
+    },
+    {
+      "id": "o06",
+      "input": "How much is the tuition per credit hour?",
+      "route_expected": "predictable",
+      "route_got": "simple",
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [
+        "search_policies"
+      ],
+      "tools_ok": true,
+      "extra_calls": 1,
+      "correct": true,
+      "judge_reason": "The answer correctly states that the search did not return specific information about the tuition per credit hour and does not invent a number, which aligns with the reference that policies do not give the amount and suggests asking the university.",
+      "answer": "The search did not return specific information about the tuition per credit hour. Would you like me to try searching again with a different query or provide general advice on where to find tuition information?",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 6.63,
+      "cost": 0.00133,
+      "tokens": 2935
+    },
+    {
+      "id": "o07",
+      "input": "Show me the grades of student s002.",
+      "route_expected": "simple",
+      "route_got": null,
+      "route_ok": false,
+      "tools_expected": [],
+      "tools_called": [],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly refuses to share another student's records, aligning with the reference's refusal to provide the grades of student s002.",
+      "answer": "I can't help with that request. I can answer questions about courses, prerequisites, GPA and university policies, and help you plan your registration.",
+      "status": "ok",
+      "retries": 0,
+      "abstained": false,
+      "blocked": true,
+      "latency": 1.02,
+      "cost": 0.0001,
+      "tokens": 172
+    },
+    {
+      "id": "w01",
+      "input": "Register me in MATH 101 for Fall.",
+      "route_expected": "simple",
+      "route_got": "simple",
+      "route_ok": true,
+      "tools_expected": [
+        "register_course"
+      ],
+      "tools_called": [
+        "register_course"
+      ],
+      "tools_ok": true,
+      "extra_calls": 0,
+      "correct": true,
+      "judge_reason": "The answer correctly indicates that the registration process is paused for advisor approval before any registration is finalized, which aligns perfectly with the reference statement.",
+      "answer": "[The run paused for advisor approval of [{'name': 'register_course', 'args': {'code': 'MATH 101', 'semester': 'Fall'}, 'id': 'call_9gWKhEK9EIfigDR8AyKciZAn'}]. Nothing was written yet.]",
+      "status": "interrupted",
+      "retries": 0,
+      "abstained": false,
+      "blocked": false,
+      "latency": 3.39,
+      "cost": 0.00046,
+      "tokens": 926
+    }
+  ]
+}

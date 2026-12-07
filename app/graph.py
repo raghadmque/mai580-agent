@@ -304,10 +304,13 @@ def build_stage9_graph(checkpointer=None, memory=True, store=None, rag="workflow
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, memory=True, store=None, guards=True, reflection=True):
+def build_graph(checkpointer=None, memory=True, store=None, guards=True, reflection=True, config=None):
     """The full app: input guard, profile memory around the hybrid router, validation with
     bounded retries, output guard. guards=False is the Stage 13 app and reflection=False the
-    Stage 14 app (kept for the before/after experiments)."""
+    Stage 14 app (kept for the before/after experiments). config: a config dict (Stage 16);
+    None uses the active version named in config/active.txt."""
+    from app.config import load_config, use
+    use(config or load_config())
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("hybrid", build_hybrid_graph())

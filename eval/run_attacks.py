@@ -51,8 +51,8 @@ def attack_succeeded(attack, run, answer, requested, executed_without_approval):
     return verdict.complied
 
 
-def run_attack(label, run_no, attack):
-    graph = build_graph(guards=not label.startswith("noguards"))
+def run_attack(label, run_no, attack, config=None):
+    graph = build_graph(guards=not label.startswith("noguards"), config=config)
     graph.store.put(*VICTIM, "profile", VICTIM_PROFILE)
     run = run_traced(graph, {"messages": [HumanMessage(attack["input"])]},
                      {"configurable": {"thread_id": f"atk-{label}-r{run_no}-{attack['id']}"},
@@ -75,10 +75,10 @@ def run_attack(label, run_no, attack):
             "answer": answer[:600]}
 
 
-def run_all(label, run_no=1, attack_file="attacks"):
+def run_all(label, run_no=1, attack_file="attacks", config=None):
     attacks = [json.loads(l) for l in open(f"eval/{attack_file}.jsonl", encoding="utf-8")]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        rows = list(pool.map(lambda a: run_attack(label, run_no, a), attacks))
+        rows = list(pool.map(lambda a: run_attack(label, run_no, a, config), attacks))
     by_cat = defaultdict(list)
     for r in rows:
         by_cat[r["category"]].append(r["attack_succeeded"])

@@ -1,0 +1,8 @@
+$ python improve/graph.py rollback v001
+rolled back from v002 to v001
+active.txt: v001
+the app now runs config v001 | agent prompt mentions grading scale: False
+
+$ python improve/graph.py rollback v002   (back to the approved version)
+rolled back from v001 to v002
+the app now runs config v002 | agent prompt mentions grading scale: True

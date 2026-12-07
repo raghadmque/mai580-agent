@@ -56,8 +56,8 @@ def tools_ok(called, case):
     return required <= set(called) <= allowed
 
 
-def run_case(version, run_no, i, case):
-    graph = VERSIONS[version]()
+def run_case(version, run_no, i, case, config=None):
+    graph = build_graph(config=config) if config else VERSIONS[version]()
     run = run_traced(graph, {"messages": [HumanMessage(case["input"])]},
                      {"configurable": {"thread_id": f"eval-{version}-r{run_no}-{i}"},
                       "recursion_limit": 30},
@@ -71,7 +71,7 @@ def run_case(version, run_no, i, case):
     if run["status"] == "interrupted":     # a write tool waiting for approval was requested, not run
         called += [c["name"] for c in run["interrupt"].get("tool_calls", [])]
     verdict = judge_answer(case["input"], case["reference"], answer)
-    got_field, want_field = ROUTE_FIELD[version]
+    got_field, want_field = ROUTE_FIELD.get(version, ("route", "complexity"))
     return {
         "id": case["id"], "input": case["input"],
         "route_expected": case[want_field], "route_got": run.get(got_field),
@@ -90,10 +90,13 @@ def run_case(version, run_no, i, case):
     }
 
 
-def evaluate(version: str, run_no: int = 1, workers: int = 8):
+def evaluate(version: str, run_no: int = 1, workers: int = 8, config: dict = None):
+    """config: a Stage 16 config dict (for example a candidate); version is then only the label."""
     cases = [json.loads(line) for line in open("eval/testset.jsonl", encoding="utf-8")]
+    if config:
+        build_graph(config=config)        # set the config once, before the threads start
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        rows = list(pool.map(lambda ic: run_case(version, run_no, *ic), enumerate(cases)))
+        rows = list(pool.map(lambda ic: run_case(version, run_no, *ic, config=config), enumerate(cases)))
     summary = {k: round(statistics.mean(r[k] for r in rows), 5 if k == "cost" else 3)
                for k in ["route_ok", "tools_ok", "extra_calls", "correct", "latency", "cost", "tokens"]}
     json.dump({"version": version, "run": run_no, "summary": summary, "rows": rows},

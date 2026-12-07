@@ -8,3 +8,4 @@ __pycache__/
 eval/traces.jsonl
 eval/traces_eval.jsonl
 eval/traces_attacks.jsonl
+config/candidate.json

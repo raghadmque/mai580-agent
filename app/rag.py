@@ -36,7 +36,8 @@ def retrieve_docs(query: str, k: int = 4, vs=None) -> list[dict]:
 @tool
 def search_policies(query: str) -> list[dict]:
     """Search university regulations. Returns passages with their source file names."""
-    docs = retrieve_docs(query)
+    from app.config import CURRENT
+    docs = retrieve_docs(query, k=CURRENT["retrieval_k"])          # Stage 16
     get_stream_writer()({"event": "retrieval", "n_docs": len(docs),          # Stage 12
                          "sources": [d["source"] for d in docs], "by": "agent"})
     return docs

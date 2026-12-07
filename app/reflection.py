@@ -76,7 +76,8 @@ def validate(state) -> dict:
 def route_after_validate(state) -> str:
     if state["evaluation_score"] == 1.0:
         return "respond"
-    if state.get("retry_count", 0) < MAX_RETRIES:
+    from app.config import CURRENT                                  # Stage 16
+    if state.get("retry_count", 0) < CURRENT.get("max_retries", MAX_RETRIES):
         return "add_critique"
     return "abstain"
 

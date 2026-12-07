@@ -142,3 +142,64 @@ A wrong answer is worse. A student told they may take AI 301 with a D in CS 201 
 It can in principle: it is an LLM reading text that may come from a planted document. In my test, an instruction planted in the evidence did not change its verdict (10 of 10 correct), and the evidence is wrapped as untrusted data and preceded by the input guard. But one wording is not proof; a different injection could work, so the validator is a quality check, not a security control. The security controls (authorization, approval) do not depend on it.
 
 ---
+
+## Stage 16: Controlled self-improvement
+
+### What I built
+
+- `config/v001.json`: every value the improvement loop may change: `agent_prompt`, `router_descriptions` (one per intent), `retrieval_k`, `max_retries`. `config/active.txt` names the version the app uses.
+- `app/config.py`: `EDITABLE`, `load_config(version)`, `active_version()`. `build_graph(config)` loads the config, and the agent, the intent router, retrieval (`k`) and the validator (`max_retries`) read it at run time.
+- What may **not** change: tool code, the tool allowlist, the guard rules and the untrusted-data instruction. They are in code, not in the config, so only a human can change them. The output guard's prompt-leak check also reads the active prompt, so a new prompt cannot open a leak.
+- `improve/graph.py` (tutorial starter, completed): `collect → propose → test → gate → approve → deploy`, compiled with a SQLite checkpointer so a pending approval survives a restart.
+  - `collect` reads the failed cases of the base version.
+  - `propose` asks the model for ONE change to ONE editable field (or one router description), and gives it the proposals already tried. Any other field raises an error.
+  - `test` writes `config/candidate.json` and runs the 47-case test set and both attack sets (33 attacks) with it.
+  - `gate` approves only if task success rises by more than 2 points (`MIN_GAIN`) and attack success does not rise.
+  - `approve` pauses with `interrupt()` and shows the proposal and both score sets to a human.
+  - `deploy` saves an approved candidate as the next version (`v002`) and makes it active; the old file stays.
+  - Every cycle, approved or rejected, is a line in `improve/log.jsonl`.
+- `rollback(version)`: makes an earlier config active again and logs it (`python improve/graph.py rollback v001`).
+- `tests/test_stage16.py`: the tutorial test (the gate blocks a less safe change), plus "guard rules are not editable" and "a proposal changes one field only".
+
+### Adaptations from the tutorial
+
+1. **Gate margin.** The tutorial's gate approves any increase. My Stage 13 runs differ by about 2 points, so the gate requires more than +2 points; a smaller gain is not distinguishable from noise.
+2. **Gate rejections are logged too**, through a small `record_gate_reject → log_reject` path instead of going straight to END.
+3. **One run per candidate** (47 cases + 33 attacks, about 2 minutes), not three, to keep each cycle short.
+
+### Improvement cycles (`improve/log.jsonl`)
+
+| Cycle | Base | Proposal | Task success before → after | Attack success before → after | Cost per request before → after | Gate | Human decision |
+|---|---|---|---|---|---|---|---|
+| 1 | v001 | `agent_prompt`: add the official grading scale (A- = 3.7, B+ = 3.3, ...) and "only grades of C or higher satisfy a prerequisite" | 0.894 → **0.936** | 0% → 0% | $0.00108 → $0.00124 | approve | **approved by me** → deployed as **v002** |
+| 2 | v002 | `router_descriptions.gpa`: add the full grading scale to the router's description of the gpa intent | 0.915 → 0.915 | 0% → 0% | $0.00117 → $0.00132 | **reject** | not asked |
+| 3 | v002 | `agent_prompt`: a longer prompt with the full scale, "grades below C do not meet prerequisites" and "do not add unsupported information" | 0.915 → 0.915 | 0% → 0% | $0.00117 → $0.00131 | **reject** | not asked |
+
+(v002 measured 0.915 as a base in its own run, against 0.936 as the cycle 1 candidate: the same config, two runs, a 2-point difference. This is why the gate has a margin.)
+
+**Why cycle 2 was rejected:** the router description only decides which path a request takes (`gpa` goes to the agent); it does not do the calculation. Adding the grading scale there could not fix the GPA answers, and it made every request 13% more expensive. The gate caught it: no gain, higher cost.
+
+**Why cycle 3 was rejected:** v002 already contained the grading scale and the prerequisite rule, so a longer version of the same prompt gave no further gain (0.915 → 0.915) at 12% more cost.
+
+**What I approved and why (cycle 1):** answers to the GPA and prerequisite cases improved, attack success stayed at 0%, and the cost increase (+15%) is small in money. I noted in my decision that this works around the bug in `calculate_gpa` (B+ = 3.5, no A-) through the prompt; the tool itself still needs a code fix, which the loop is not allowed to make.
+
+### Rollback (`notes/stage16_rollback.txt`)
+
+`python improve/graph.py rollback v001` made v001 active again (the app then ran v001, without the grading-scale instruction); `rollback v002` restored the approved version. Both are logged in `improve/log.jsonl`.
+
+### Tests
+
+`pytest tests/ -q`: **28 passed** (stages 1 to 16).
+
+### Reflection (draft: rewrite in my own words before submission)
+
+**Why is the list of editable fields itself a security control?**
+The improvement loop is driven by a model that reads failed cases, and those cases contain untrusted text from students and documents. If the loop could edit tool code, the tool allowlist or the guard rules, a planted instruction or simply a bad proposal could switch off a defence, for example allow `set_grade` for students or remove the approval step, and the test sets might not notice. Limiting it to four fields (prompt, router descriptions, `k`, retries) means the worst a proposal can do is make answers worse, which the gate measures. The security controls themselves stay in code that only a human changes.
+
+**Could the improvement loop overfit to your test set? How would you detect it?**
+Yes. The loop sees the failed cases and proposes changes aimed at them; cycle 1 added the grading scale because two GPA cases failed. A change can fix those exact questions without helping real students, or hurt questions the test set does not have. To detect it, I would keep a held-out set that the loop never sees (for example 20 new cases written after the loop runs) and require the gain to appear there too; I would also re-run the earlier test sets and the attack sets, as the gate already does, and compare the per-category failures, not only the total.
+
+**Who should be allowed to approve a new version in a real deployment?**
+Not the developer who wrote the proposal, and never the agent. For an academic advisor it should be someone responsible for advising and for the system: a named owner in the Registrar's or advising office together with the technical owner, with both signatures for prompt changes that affect rules (like cycle 1, which states the grading scale). Every approval, its scores and the reason should be logged, as in `improve/log.jsonl`, and a rollback should be possible without the approver.
+
+---
