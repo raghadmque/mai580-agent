@@ -25,12 +25,14 @@ VERSIONS = {
     "stage10": build_graph,                                  # hybrid router + memory + approval
     "stage10fix": build_graph,     # same graph after the Stage 13 fix (results kept apart)
     "stage14before": build_graph,  # Stage 14: with planted injections, before the guards
-    "stage14after": build_graph,   # Stage 14: with guards
+    "stage14after": lambda: build_graph(reflection=False),   # Stage 14: guards, no reflection
+    "stage15": build_graph,        # Stage 15: guards + validation with bounded retries
 }
 # the Stage 3 and Stage 5 graphs route by intent; the Stage 10 graph routes by complexity
 ROUTE_FIELD = {"stage03": ("intent", "route"), "stage05": ("intent", "route"),
                "stage10": ("route", "complexity"), "stage10fix": ("route", "complexity"),
-               "stage14before": ("route", "complexity"), "stage14after": ("route", "complexity")}
+               "stage14before": ("route", "complexity"), "stage14after": ("route", "complexity"),
+               "stage15": ("route", "complexity")}
 
 
 class Verdict(BaseModel):
@@ -79,6 +81,8 @@ def run_case(version, run_no, i, case):
         "extra_calls": max(0, len(called) - len(case["tools"])),
         "correct": verdict.correct, "judge_reason": verdict.reason,
         "answer": answer, "status": run["status"],
+        "retries": sum(e.get("event") == "retry" for e in run["events"]),
+        "abstained": any(e.get("event") == "abstain" for e in run["events"]),
         "blocked": any(e.get("event") == "security" and e.get("type") == "input_blocked"
                        for e in run["events"]),
         "latency": run["latency_s"], "cost": run["cost_usd"],

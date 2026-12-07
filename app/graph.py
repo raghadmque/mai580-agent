@@ -21,6 +21,8 @@ from app.nodes import load_profile, remember, retrieve, grounded_answer, classif
 from app.planning import planner, make_executor, replanner, should_continue
 from app.nodes import make_tools_node
 from app.guards import input_guard, route_after_input_guard, refuse, output_guard, make_authorize
+from app.reflection import (start_request, validate, route_after_validate, add_critique,
+                            respond, abstain)
 
 
 
@@ -302,9 +304,10 @@ def build_stage9_graph(checkpointer=None, memory=True, store=None, rag="workflow
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, memory=True, store=None, guards=True):
-    """The full app: input guard, profile memory around the hybrid router, output guard.
-    guards=False is the Stage 13 app (kept for the before/after experiment)."""
+def build_graph(checkpointer=None, memory=True, store=None, guards=True, reflection=True):
+    """The full app: input guard, profile memory around the hybrid router, validation with
+    bounded retries, output guard. guards=False is the Stage 13 app and reflection=False the
+    Stage 14 app (kept for the before/after experiments)."""
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("hybrid", build_hybrid_graph())
@@ -322,8 +325,25 @@ def build_graph(checkpointer=None, memory=True, store=None, guards=True):
     else:
         builder.add_edge(START, "load_profile")
         builder.add_edge("remember", END)
-    builder.add_edge("load_profile", "hybrid")
-    builder.add_edge("hybrid", "remember")
+    if reflection:                                               # Stage 15
+        builder.add_node("start_request", start_request)
+        builder.add_node("validate", validate)
+        builder.add_node("add_critique", add_critique)
+        builder.add_node("retry_agent", build_agent_graph())    # retries use the ReAct loop + tools
+        builder.add_node("respond", respond)
+        builder.add_node("abstain", abstain)
+        builder.add_edge("load_profile", "start_request")
+        builder.add_edge("start_request", "hybrid")
+        builder.add_edge("hybrid", "validate")
+        builder.add_conditional_edges("validate", route_after_validate,
+                                      ["respond", "add_critique", "abstain"])
+        builder.add_edge("add_critique", "retry_agent")
+        builder.add_edge("retry_agent", "validate")
+        builder.add_edge("respond", "remember")
+        builder.add_edge("abstain", "remember")
+    else:
+        builder.add_edge("load_profile", "hybrid")
+        builder.add_edge("hybrid", "remember")
 
     store = store or InMemoryStore()
     if not memory:

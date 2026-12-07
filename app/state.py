@@ -25,3 +25,6 @@ class State(TypedDict, total=False):
     step_start: int                                              # Stage 9: where this request's steps begin
     complexity: str   # Stage 10: simple, predictable, or complex
     safety_status: str   # Stage 14: ok, blocked, tool_denied, tool_limit, invalid_args
+    evaluation_score: float  # Stage 15: 1.0 if the validator found every claim supported
+    critique: list[str]      # Stage 15: the unsupported claims
+    retry_count: int         # Stage 15: retries used for this request (reset at its start)
