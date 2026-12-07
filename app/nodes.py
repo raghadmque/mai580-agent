@@ -54,7 +54,8 @@ classifier = model.with_structured_output(Classification)
 def classify(state: State) -> dict:
     system = SystemMessage(
         "Classify the student’s latest request. "
-        "policy = university rules, deadlines, probation, withdrawal; "
+        "policy = university rules, deadlines, probation, withdrawal, minimum grades, graduation "
+        "requirements, add and drop, exams; "
         "course_info = a specific course code like SE 444, its prerequisites, credits, or teacher; "
         "gpa = grade calculations; planning = choosing future courses; other = anything else."
     )
@@ -91,6 +92,11 @@ model_with_tools = model.bind_tools(TOOLS)
 
 def agent(state: State) -> dict:
     system = SystemMessage("You are an academic advisor. Use tools for course facts and arithmetic. "
+                           # Stage 13 fix for the largest failure category (policy answered without retrieval):
+                           "For any question about university rules or procedures (deadlines, grades, credit "
+                           "hours, exams, graduation, fees), call search_policies and answer from the result. "
+                           "Answer general policy questions directly; do not ask for details the policy does "
+                           "not need. "
                            f"Student profile: {state.get('profile', {})}")
     return {"messages": [model_with_tools.invoke([system] + recent(state["messages"]))]}
 

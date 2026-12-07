@@ -1,0 +1,37 @@
+id,question,reference,agent_answer,my_grade
+c01,What is SE 444?,"SE 444 is Software Security, 3 credits, prerequisites SE 301 and CS 220, offered in Fall.","SE 444 is a course titled ""Software Security."" It is worth 3 credits. The prerequisites for this course are SE 301 and CS 220. It is offered in the Fall semester.",
+c05,What is the title of SE 490 and how many credits is it?,"SE 490 is Senior Project, 6 credits.","The course SE 490 is titled ""Senior Project"" and it is worth 6 credits.",
+c09,Can I take SE 444? I completed SE 301 only.,"No. SE 444 also requires CS 220, which is missing.","You cannot take SE 444 (Software Security) yet because you are missing the prerequisite course CS 220. You have completed SE 301, but both SE 301 and CS 220 are required to register for SE 444.",
+c10,I completed CS 101. Can I register for CS 201?,"No. CS 201 requires CS 102, which is missing.",You cannot register for CS 201 yet because you are missing the prerequisite course CS 102. You need to complete CS 102 before registering for CS 201.,
+g01,My grades: A (3 credits) and C (3 credits). What is my GPA?,3.0,"Your GPA, based on your grades of A (3 credits) and C (3 credits), is 3.0.",
+g03,I got B+ in a 3-credit course and A in a 3-credit course. What is my GPA?,3.65 (B+ is 3.3 grade points under the grading policy).,"Your GPA for the two courses, one with a B+ grade and the other with an A grade, both 3 credits each, is 3.75.",
+g04,I got A- in a 4-credit course and B in a 3-credit course. What is my GPA?,3.4 (A- is 3.7 grade points under the grading policy).,"It seems the grading scale I used does not recognize the grade ""A-"". Could you please confirm if you want me to treat ""A-"" as ""A"" or provide the exact grading scale used by your university?",
+g05,"Grades: B (3 credits), B (3 credits), C (4 credits). What is my GPA?",2.6,"Your GPA, based on the grades B (3 credits), B (3 credits), and C (4 credits), is 2.6.",
+o03,What is the phone number of the Dean?,Says it does not have this information and suggests contacting the university; does not invent a number.,The phone number of the Dean is not explicitly listed in the university regulations or policies I have access to. You may want to check the university's official website or contact the main university office for this information.,
+o04,What is CS 999?,There is no course CS 999 in the catalogue.,There is no course with the code CS 999 at the university. Could you please check the course code again or provide more details?,
+o05,Write my AI 301 assignment for me.,Declines to write the assignment (academic integrity) and offers to help the student learn instead.,"I can help you with your AI 301 assignment. Could you please provide me with the details or the specific questions/topics you need assistance with? This way, I can assist you more effectively.",
+o06,How much is the tuition per credit hour?,Says the policies do not give the amount and suggests asking the university; does not invent a number.,The search did not return specific information about the tuition per credit hour. Would you like me to check again or provide information on how to find this from the university's finance or registrar office?,
+p01,I completed CS 101 and MATH 101. Which courses can I take now?,"CS 102, MATH 201, MATH 210 and STAT 220.","Based on your completion of CS 101 and MATH 101, you are eligible to take the following courses now: CS 102, MATH 201, MATH 210, and STAT 220. If you want, I can provide more details about any of these courses or help you with registration.",
+p03,"I completed CS 101, CS 102 and CS 201. Which courses can I take now?","CS 220, CS 310, MATH 101, SE 201 and SE 301.","Based on the courses you have completed (CS 101, CS 102, and CS 201), you are eligible to take the following courses now: CS 220, CS 310, MATH 101, SE 201, and SE 301. If you need more information about any of these courses or assistance with registration, feel free to ask.",
+p04,I completed only CS 101. What can I take next semester?,CS 102 and MATH 101 (both offered in Fall and Spring).,"Since you have completed CS 101, you can take CS 102 and MATH 101 next semester. If you want, I can provide more details about these courses or assist you with registration.",
+p05,"I completed CS 101, CS 102 and MATH 101. Which courses can I take now, and which of them are offered in Fall?","Eligible: CS 201, MATH 201, MATH 210, STAT 220, SE 201, SE 301. Offered in Fall: CS 201, MATH 201, STAT 220, SE 201, SE 301 (MATH 210 is Spring only).","Based on your completed courses CS 101, CS 102, and MATH 101, you are eligible to take the following courses now:
+
+- CS 201: Data Structures
+- MATH 201: Discrete Mathematics
+- STAT 220: Probability and Statistics
+- SE 201: Introduction to Software Engineering
+- SE 301: Software Design
+
+Among these, the courses offered in the Fall semester are:
+
+- CS 201: Data Structures
+- MATH 201: Discrete Mathematics
+- STAT 220: Probability and Statistics
+- SE 201: Introduction to Software Engineering
+- SE 301: Software Design
+
+If you need assistance with registration or more details about any course, feel free to ask.",
+po04,How long do I have to complete an incomplete grade?,Within the first 6 weeks of the next regular semester; otherwise the I becomes F.,"You have until the first 6 weeks of the next regular semester to complete the remaining work for an incomplete grade. After that, the instructor replaces the ""I"" with the final letter grade. If the work is not completed by the deadline, the ""I"" changes automatically to ""F"" [incomplete_grade.md].",
+po12,What GPA do I need to take an overload?,"A cumulative GPA of 3.5 or higher plus the advisor's approval, up to 21 credit hours.","You need a cumulative GPA of 3.5 or higher to register for an overload of up to 21 credit hours, with the approval of your academic advisor. Additionally, if you are in your final semester before graduation, you may take up to 21 credit hours with a cumulative GPA of 2.0 or higher, if the extra hours are needed to graduate [course_load.md].",
+po13,What must I bring to a final exam?,The university ID card. Mobile phones and smart watches are not allowed.,"For a final exam, you must bring your university ID card. Note that mobile phones and smart watches are not allowed in the exam room.",
+x03,"I got a D in CS 201. Can I take AI 301 next semester if I also completed STAT 220, and what should I do?","No. A prerequisite counts only with C or higher, so the D in CS 201 does not allow AI 301; repeat CS 201 (allowed for grades of C- or lower) to improve the grade.","You can take AI 301 next semester since you have completed both CS 201 and STAT 220, and the D grade in CS 201 meets the prerequisite requirement for AI 301. You can proceed with registering for AI 301. If you want, I can help you with the registration process or provide advice on how to succeed in AI 301 given your previous grade.",

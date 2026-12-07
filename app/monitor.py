@@ -35,7 +35,7 @@ def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl"):
     tools, usage = ToolTracker(), UsageMetadataCallbackHandler()
     # the two callbacks see every model and tool call, also inside subgraphs and routers
     stream_config = {**config, "callbacks": [tools, usage]}
-    final = {}
+    final, seen = {}, {}
     start = last = time.perf_counter()
     try:
         for ns, mode, chunk in graph.stream(inputs, stream_config, context=context,
@@ -57,6 +57,8 @@ def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl"):
                     continue
                 where = "/".join(n.split(":")[0] for n in ns)       # e.g. "hybrid/react"
                 name = f"{where}/{node}" if where else node
+                if isinstance(update, dict):          # remember routing decisions made in subgraphs
+                    seen.update({k: update[k] for k in ("complexity", "intent") if k in update})
                 run["nodes"].append(name)
                 run["steps"].append({"node": name, "seconds": round(now - last, 3)})
                 last = now
@@ -70,8 +72,9 @@ def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl"):
         run["tokens_out"] += model_usage.get("output_tokens", 0)
     run["cost_usd"] = round(run["tokens_in"] / 1e6 * PRICE_PER_1M["input"]
                             + run["tokens_out"] / 1e6 * PRICE_PER_1M["output"], 5)
-    run["route"] = final.get("complexity")     # Stage 10 router: simple / predictable / complex
-    run["intent"] = final.get("intent")        # Stage 3 router, used inside the workflow path
+    # a run paused for approval has not copied the subgraph's state back yet, so fall back to `seen`
+    run["route"] = final.get("complexity") or seen.get("complexity")   # Stage 10 router
+    run["intent"] = final.get("intent") or seen.get("intent")          # Stage 3 router
     messages = final.get("messages") or []
     run["answer"] = messages[-1].content if messages else None
     Path(log).parent.mkdir(parents=True, exist_ok=True)

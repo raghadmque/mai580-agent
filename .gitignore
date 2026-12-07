@@ -6,3 +6,4 @@ __pycache__/
 *.db-wal
 *.db-journal
 eval/traces.jsonl
+eval/traces_eval.jsonl

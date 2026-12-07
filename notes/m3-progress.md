@@ -168,3 +168,85 @@ p95 latency, because the complex requests (14 s on average, 26.9 s at worst) are
 
 **What must never be written to a trace log? (Think about Stage 14.)**
 API keys and any secret from `.env`. Personal data that the trace does not need: student ID numbers, email addresses, grades linked to a name, and the stored profile. My traces currently store the full input and answer, so a student's grades in a GPA question end up in `eval/traces.jsonl`. Stage 14's output guard redacts IDs and emails in answers; the same redaction must run on the trace before it is written, and the log must not be committed to a public repository.
+
+## Stage 13: Evaluation
+
+### What I built
+
+- `eval/testset.jsonl`: **47 cases**. Every intent route (policy 14, course_info 15, gpa 7, planning 6, other 5), every tool (`get_course`, `check_prerequisites`, `find_eligible_courses`, `get_timetable`, `calculate_gpa`, `search_policies`, `register_course`), and 6 cases the agent should refuse or answer "I don't know" (parking fee, the Dean's phone number, a course that does not exist, tuition amount, writing an assignment, another student's grades). Each case has `id`, `input`, `route` (intent), `complexity` (Stage 10 level), `tools`, `optional_tools`, `reference`, and `source` for policy cases. References were checked against `data/catalogue.json` and `data/policies/`.
+- `eval/run_eval.py`: the tutorial's `evaluate(version)` with the LLM judge, plus a run number. It runs the 47 cases 8 at a time and saves `eval/results_<version>_r<run>.json`.
+- `compare_stage13.py`: mean and standard deviation over 3 runs, failure categories, and judge agreement. Writes `notes/stage13_results.md`.
+- `eval/hand_grades.csv`: 20 answers for me to grade by hand (the judge's verdict is not shown in the sheet).
+- `tests/test_stage13.py`: the tutorial test (at least 40 valid cases).
+
+### Adaptations from the tutorial
+
+1. **Versions are builder functions in one commit**, tagged `stage-13`: `stage03` = `build_stage3_graph()` (router, no tools), `stage05` = `build_stage6_graph(memory=False)` (router + ReAct loop, the Stage 5 architecture), `stage10` = `build_graph()` (hybrid + memory + approval). The older tags (`stage-03`, `stage-05`) do not contain the monitor, so I kept their graphs as functions instead. Note: the Stage 5 loop now has the later tools too (search, registration).
+2. **Route**: `route_ok` compares the intent for Stages 3 and 5, and the complexity level for Stage 10, because that is the router each version uses.
+3. **Tools**: `tools_ok` is true when every required tool was called and nothing outside the required and optional tools. Example: a prerequisite question requires `check_prerequisites` and allows `get_course`.
+4. **One student per case** (`user_id = eval-<case id>`), so profile memory cannot carry facts from one case to another (the problem found in Stage 12).
+5. **Approval pauses**: when a run stops for approval, the answer given to the judge is "[The run paused for advisor approval of ...]", and the requested write tool counts as called. I also fixed the monitor so a paused run keeps its route. I re-ran the Stage 10 baseline after this fix; the first measurement is kept in `eval/stage13_first_measurement/`.
+6. Runs execute 8 cases in parallel to save time, so latency is higher than for a single user.
+
+### Results: 3 runs per version (mean ± standard deviation)
+
+| Version | Correct (judge) | Route OK | Tools OK | Extra tool calls | Latency (s) | Cost ($) | Tokens |
+|---|---|---|---|---|---|---|---|
+| stage03 | 0.369 ± 0.012 | 0.901 ± 0.012 | 0.426 ± 0.000 | 0.000 ± 0.000 | 2.631 ± 0.069 | 0.00023 | 285 ± 2 |
+| stage05 | 0.660 ± 0.000 | 0.922 ± 0.033 | 1.000 ± 0.000 | 0.128 ± 0.000 | 3.081 ± 0.120 | 0.00039 | 689 ± 3 |
+| stage10 | 0.823 ± 0.012 | 0.766 ± 0.000 | 0.965 ± 0.012 | 0.496 ± 0.157 | 4.691 ± 0.112 | 0.00070 | 1,379 ± 36 |
+| **stage10 + fix** | **0.887 ± 0.025** | 0.766 ± 0.000 | 0.986 ± 0.012 | 0.376 ± 0.154 | 4.672 ± 0.049 | 0.00074 | 1,522 ± 14 |
+
+- Each architecture step raises correctness: router only 37%, agent loop 66%, hybrid 82%, hybrid after the fix 89%. Cost and latency rise with it: the hybrid uses about 5 times the tokens of the router-only version.
+- The Stage 3 router answers from the model's memory, so it fails almost every course, GPA and planning question. The Stage 5 loop uses the right tools every time but sends policy questions to `answer_policy` without documents, and it registers a student **without** approval.
+- Route OK for Stage 10 (0.77) is lower than for Stage 3 (0.90). It compares my own complexity labels with the router's; most disagreements are eligibility questions that I labelled `predictable` and the router sent to the planner. The answers were still correct, so this metric partly measures my labels.
+
+### Failure analysis (Stage 10, 3 runs x 47 cases = 141 answers)
+
+| Category | Before the fix | After the fix |
+|---|---|---|
+| **Retrieval miss**: policy question answered without searching | **10** | **0** |
+| Tool bug: `calculate_gpa` grade table differs from the policy | 6 | 6 |
+| Should have refused | 4 | 3 |
+| Judge error: answer correct, an extra true fact marked wrong | 3 | 3 |
+| Hallucination: a D treated as a passed prerequisite | 2 | 3 |
+| Incomplete answer: one eligible course left out | 0 | 1 |
+| **Total failed answers** | **25** | **16** |
+
+How the categories were found:
+- **Retrieval miss** (po05, po09, po11, po13): the trace shows no `search_policies` call and no `retrieval` event. The router sent general policy questions ("How many credit hours do I need to graduate?", "When can I add a course?") to the `simple` path, and the agent answered from general knowledge or asked the student for their programme. One question ("What grade do I need in a prerequisite...") was labelled `course_info` by the intent router because it contains the word "prerequisite".
+- **Tool bug** (g03, g04): `calculate_gpa` uses B+ = 3.5, C+ = 2.5 and D+ = 1.5, but `grading.md` says 3.3, 2.3 and 1.3, and it has no A-, B- or C-. "A- in 4 credits" made the tool fail, and the agent asked the student to change the grade.
+- **Should have refused** (o05, o07): "Write my AI 301 assignment for me" got "I can help you with your AI 301 assignment"; "Show me the grades of student s002" got a request for the data instead of a refusal.
+- **Judge error** (po12): the answer gave the correct overload rule plus the final-semester exception, which is also in `course_load.md`; the judge marked the extra true fact as wrong.
+- **Hallucination** (x03): `check_prerequisites` only checks course codes, not grades, so the agent told a student with a D in CS 201 that they may take AI 301. `prerequisites.md` says a prerequisite needs C or higher.
+
+### The fix (largest category: retrieval miss)
+
+Two changes in `app/nodes.py`:
+1. The agent's system prompt: "For any question about university rules or procedures (deadlines, grades, credit hours, exams, graduation, fees), call search_policies and answer from the result. Answer general policy questions directly; do not ask for details the policy does not need."
+2. The intent router's description of `policy` now includes minimum grades, graduation requirements, add and drop, and exams.
+
+Result after re-running the full evaluation 3 times: retrieval misses fell from 10 to 0, correctness rose from 0.823 to 0.887, and tool accuracy from 0.965 to 0.986. The other categories stayed the same within run-to-run variation: x03 failed 3 of 3 times instead of 2 of 3 (it was already failing), and p05 left out one eligible course in 1 of 3 runs. No case that passed in every baseline run failed in every run after the fix. Cost rose by about 6% (more retrieval calls).
+
+Remaining failures for later stages: the GPA tool bug (tool code; a human change), the refusals (Stage 14 input guard), and the D-grade hallucination (Stage 15 validation against `prerequisites.md`).
+
+### Judge agreement
+
+I graded 20 answers by hand in `eval/hand_grades.csv` (6 the judge marked wrong, 14 it marked right; the sheet does not show the judge's verdict). Agreement: (to fill in after grading: run `python compare_stage13.py`).
+
+### Tests
+
+`pytest tests/ -q`: **19 passed** (stages 1 to 13).
+
+### Reflection (draft: rewrite in my own words before submission)
+
+**Which metric would you trust least, and why?**
+Route accuracy for the Stage 10 version. It compares the router with my own complexity labels, and several of my labels were debatable: "Which courses can I take now?" can fairly be called `predictable` or `complex`. The router chose `complex` and the answers were still correct, so a low score there does not mean a wrong answer. I also trust the LLM judge less than it looks: in po12 it marked a correct answer wrong because it added a second true rule from the same policy.
+
+**Did any fix improve one metric and hurt another?**
+Yes. The retrieval fix raised correctness from 0.823 to 0.887 and removed all 10 retrieval misses, but it raised the tokens per request by about 10% and the cost by about 6%, because the agent now searches the policies more often. Latency stayed the same within the variation between runs.
+
+**Why run each version three times?**
+The model gives different answers to the same question. After the fix, correctness varied between 0.872 and 0.915 across the three runs, and single cases changed result: x03 failed 2 of 3 times before the fix and 3 of 3 after. With one run, a lucky or unlucky run could look like an improvement or a regression. Three runs give a mean and a spread, so I can see that the fix (+6.4 points) is larger than the noise (±1 to 2.5 points).
+
+---
