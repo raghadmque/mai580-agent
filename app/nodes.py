@@ -6,6 +6,7 @@ TRIM = True
 from langchain_core.messages import ToolMessage
 from langgraph.types import interrupt, Command
 from app.tools import WRITE_TOOLS
+from langgraph.config import get_stream_writer
 
 
 def recent(messages):
@@ -144,7 +145,10 @@ from app.rag import retrieve_docs
 
 
 def retrieve(state: State) -> dict:
-    return {"retrieved_docs": retrieve_docs(state["messages"][-1].content)}
+    docs = retrieve_docs(state["messages"][-1].content)
+    get_stream_writer()({"event": "retrieval", "n_docs": len(docs),          # Stage 12
+                         "sources": [d["source"] for d in docs]})
+    return {"retrieved_docs": docs}
 
 
 def grounded_answer(state: State) -> dict:
@@ -208,6 +212,8 @@ def approval(state) -> Command:
         "question": "Approve these actions?",
         "tool_calls": [{"name": c["name"], "args": c["args"], "id": c["id"]} for c in last.tool_calls],
     })
+    get_stream_writer()({"event": "approval_decision", "action": decision["action"],   # Stage 12
+                         "reason": decision.get("reason", "")})
     if decision["action"] == "approve":
         return Command(goto="tools")
     if decision["action"] == "edit":

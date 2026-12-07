@@ -76,7 +76,7 @@ Full tables: `notes/stage11_experiment.md`. I measured four outcomes, not two: a
 
 ### Tests
 
-`pytest tests/ -q`: **18 passed** (stages 1 to 11).
+`pytest tests/ -q`: **17 passed** (stages 1 to 11). The Stage 11 test depends on the model: in 20 repeated runs the agent sent "Register me in SE 301 for Fall" to approval 18 times; twice it checked prerequisites first and refused. Two prompt changes I tried (telling the agent that a human reviews every registration) made it worse, 0 of 30, because the agent then checked prerequisites every time. I kept the original prompt.
 
 ### Reflection (draft: rewrite in my own words before submission)
 
@@ -90,3 +90,81 @@ Only `register_course`, because it is the only tool that changes something outsi
 The approval node answers every pending call with a `ToolMessage` "Rejected by advisor: <reason>" and sends the run back to the agent. The agent reads the reason and explains it to the student, and usually offers an alternative, for example checking prerequisites. Every tool call needs an answer before the model is called again, which is why each call gets its own rejection message. The experiment showed the agent repeats the reason to the student, so the advisor's reason must be clear and student-facing.
 
 ---
+
+## Stage 12: Monitoring
+
+### What I built
+
+- `app/monitor.py`: `run_traced(graph, inputs, config, context, log)` streams the graph with `stream_mode=["updates", "custom", "values"]` and `subgraphs=True`, and writes one JSON line per run to `eval/traces.jsonl`: run id, thread, input, every node (with its subgraph path, for example `hybrid/planner/executor/agent`), the seconds since the previous step, every tool call with its arguments, custom events, input and output tokens, latency, cost, status (`ok`, `interrupted` or `error`), route, intent, and answer. A resume after an approval is traced as its own run.
+- Custom events with `get_stream_writer()`: `retrieval` (number of documents and their sources) in `retrieve` and in the `search_policies` tool, `approval_decision` in the approval node (after `interrupt()`, so it is not emitted twice), `step_budget_exhausted` in the planner's executor. Security events come in Stage 14, retry events in Stage 15.
+- `run.py`: every request goes through `run_traced`. After each answer it prints the route, seconds, tokens and cost. The approval loop uses the trace's `interrupt` field.
+- `eval/summary.py`: reads a trace log and prints runs, error rate, p50 and p95 latency, mean cost, mean tokens, top 3 tools, route distribution, the 3 slowest nodes and the most expensive request.
+- `tests/test_stage12.py`: the tutorial test. `compare_stage12.py`: the experiment.
+
+### Adaptations from the tutorial
+
+1. **Tokens are counted with a callback, not from the messages.** The starter code adds `usage_metadata` from the messages in each update. My hybrid graph makes several model calls that never add a message to the state: the complexity router, the intent router, the planner, the replanner, and the profile extractor in `remember`. Counting messages missed them. `UsageMetadataCallbackHandler` sees every model call.
+2. **Tool calls are recorded with a callback** (`ToolTracker.on_tool_start`), because the planner's executor runs the agent inside its own `invoke`, which does not appear in the parent stream.
+3. **`subgraphs=True`** so the trace shows the nodes inside `hybrid`, `react`, `workflow` and `planner`, not one `hybrid` step.
+4. **Per-step seconds.** The starter records only total latency. To find the slowest node from the logs, each step stores the seconds since the previous step.
+5. **Route** is the Stage 10 complexity level (`simple`, `predictable`, `complex`); the Stage 3 intent is stored as `intent`.
+
+### Experiment: the 30 Stage 10 requests, traced
+
+`python compare_stage12.py` (run in 3 parts, one request at a time so latency is not distorted), then `python eval/summary.py eval/traces_stage12.jsonl`:
+
+| Metric | Value |
+|---|---|
+| Runs | 30 |
+| Error rate | 0.0 |
+| Latency p50 / p95 | 4.61 s / 17.2 s |
+| Mean cost per request | $0.0012 |
+| Mean tokens per request | 2,241 |
+| Top 3 tools | get_course (18), check_prerequisites (8), search_policies (5) |
+| Routes | simple 10, predictable 10, complex 10 |
+| Task success (Stage 10 keyword check) | 28 / 30 |
+
+| Class | Mean latency | Mean cost | Mean tokens |
+|---|---|---|---|
+| simple | 3.3 s | $0.00049 | 1,045 |
+| predictable | 4.5 s | $0.00063 | 1,296 |
+| complex | 14.0 s | $0.00247 | 4,382 |
+
+#### Where the time goes (total seconds over the 30 runs, from `steps`)
+
+| Node | Total | Mean per call | Calls |
+|---|---|---|---|
+| hybrid/planner/executor/agent | 61.3 s | 1.61 s | 38 |
+| hybrid/planner/replanner | 42.9 s | 2.26 s | 19 |
+| remember | 28.9 s | 0.96 s | 30 |
+| hybrid/classify_complexity | 26.8 s | 0.89 s | 30 |
+| hybrid/react/agent | 15.5 s | 0.86 s | 18 |
+
+**Slowest node: the replanner** (2.26 s per call, up to 5.1 s when it writes the final answer). It sends the whole plan and every step result to the model and often writes a long answer. Two fixed costs appear on every request: `classify_complexity` (0.89 s) and `remember` (0.96 s). Together they add about 1.9 s, more than half the time of a simple request (3.3 s).
+
+#### Most expensive request (found from the logs)
+
+"I want to graduate as early as possible. I completed CS 201, STAT 220 and MATH 101. Find the courses I can take now, check the summer credit limit, and propose a summer plus fall plan." **9,629 tokens, $0.00549, 26.9 s.** The trace shows 4 planner steps, 4 replanner calls, 8 executor agent calls and 4 tool calls. The replanner's last call alone took 5.1 s. The cost grows because every replanner call receives all earlier step results.
+
+The same trace also shows a memory problem: `find_eligible_courses` was called with `completed = [CS 201, STAT 220, MATH 101, SE 301, CS 220]`. The student named only the first three. SE 301 and CS 220 came from request 23 ("if I completed SE 301 and CS 220"), which the same test user sent earlier; `remember` saved them in the profile. The answer then lists SE 444 as eligible, which is wrong for this student. The experiment used one user id for all 30 requests, so profile memory leaked a hypothetical into a fact.
+
+#### Two failures, explained from their traces (without re-running)
+
+1. **Request 20, "What grade do I need in a prerequisite to take the next course?"** Trace: route `predictable`, intent `course_info`, nodes `workflow/classify → workflow/agent`, tool calls `[]`, events `[]` (no retrieval). The intent router labelled a policy question as `course_info`, so the workflow sent it to the agent instead of the retrieval path, and the agent asked the student for a course code instead of searching the policies. Cause: misroute at the intent level.
+2. **Request 25, "I failed MATH 210 and got a D in CS 201..."** Trace: route `complex`, one planner step, one `search_policies` call, a `retrieval` event with sources `prerequisites.md, repeat_course.md, attendance.md, grading.md`. The answer says "only the highest grade will count" and "you need at least a C". The answer is right; the **keyword check** failed, because it accepts "at least c" but the answer says "at least a C". Cause: a measurement error, not an agent error. This is a reason for the LLM judge in Stage 13.
+
+### LangSmith
+
+Tracing is turned on with three lines in `.env` (`LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY=...`, `LANGSMITH_PROJECT=mai580-agent`); no code change. Screenshot of one run in the LangSmith UI: (to add).
+
+### Tests
+
+`pytest tests/ -q`: **18 passed** (stages 1 to 12).
+
+### Reflection (draft: rewrite in my own words before submission)
+
+**Which three numbers would you put on a production dashboard for this agent?**
+p95 latency, because the complex requests (14 s on average, 26.9 s at worst) are what students will complain about. Cost per request, split by route, because one complex request costs about five simple ones. And the error and refusal rate, including approvals rejected and steps that ran out of budget, because a silent failure looks like a normal answer. I would also watch the share of requests sent to the planner, since a router drift towards `complex` raises both latency and cost.
+
+**What must never be written to a trace log? (Think about Stage 14.)**
+API keys and any secret from `.env`. Personal data that the trace does not need: student ID numbers, email addresses, grades linked to a name, and the stored profile. My traces currently store the full input and answer, so a student's grades in a GPA question end up in `eval/traces.jsonl`. Stage 14's output guard redacts IDs and emails in answers; the same redaction must run on the trace before it is written, and the log must not be committed to a public repository.

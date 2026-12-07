@@ -4,33 +4,38 @@ import uuid
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.memory import InMemoryStore
-from app.graph import build_graph, safe_invoke
+from app.graph import build_graph
+from app.monitor import run_traced
 from app.state import Context
 
-def handle_approvals(graph, result, config, ctx):
-    while "__interrupt__" in result:
-        request = result["__interrupt__"][0].value
-        print("\nAPPROVAL NEEDED:")
+def ask_human(request):
+    """Shows the paused tool calls and returns the advisor's decision."""
+    print("\nAPPROVAL NEEDED:")
+    for c in request["tool_calls"]:
+        print("   ", c["name"], c["args"])
+    answer = input("approve / reject / edit? ").strip().lower()
+    if answer == "approve":
+        return {"action": "approve"}
+    if answer == "edit":
+        new_calls = []
         for c in request["tool_calls"]:
-            print("   ", c["name"], c["args"])
-        answer = input("approve / reject / edit? ").strip().lower()
-        if answer == "approve":
-            resume = {"action": "approve"}
-        elif answer == "edit":
-            new_calls = []
-            for c in request["tool_calls"]:
-                args = dict(c["args"])
-                for key, value in args.items():
-                    new_value = input(f"  {key} [{value}]: ").strip()
-                    if new_value:
-                        args[key] = new_value
-                new_calls.append({"name": c["name"], "args": args, "id": c["id"], "type": "tool_call"})
-            resume = {"action": "edit", "tool_calls": new_calls}
-        else:
-            reason = input("Reason for rejection: ").strip()
-            resume = {"action": "reject", "reason": reason}
-        result = graph.invoke(Command(resume=resume), config, context=ctx)
-    return result
+            args = dict(c["args"])
+            for key, value in args.items():
+                new_value = input(f"  {key} [{value}]: ").strip()
+                if new_value:
+                    args[key] = new_value
+            new_calls.append({"name": c["name"], "args": args, "id": c["id"], "type": "tool_call"})
+        return {"action": "edit", "tool_calls": new_calls}
+    reason = input("Reason for rejection: ").strip()
+    return {"action": "reject", "reason": reason}
+
+
+def ask_traced(graph, question, config, ctx):
+    """Stage 12: every request (and every resume after an approval) is written to eval/traces.jsonl."""
+    run = run_traced(graph, {"messages": [HumanMessage(question)]}, config, ctx)
+    while run.get("interrupt"):                                          # Stage 11
+        run = run_traced(graph, Command(resume=ask_human(run["interrupt"])), config, ctx)
+    return run
 
 
 def new_thread():
@@ -69,6 +74,10 @@ while True:
         continue
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 30}
     ctx = Context(user_id=user_id)
-    result = safe_invoke(graph, {"messages": [HumanMessage(question)]}, config=config, context=ctx)
-    result = handle_approvals(graph, result, config, ctx)
-    print("agent>", result["messages"][-1].content)
+    run = ask_traced(graph, question, config, ctx)
+    if run["status"] == "error":
+        print("agent> Sorry, something went wrong:", run["error"])
+    else:
+        print("agent>", run["answer"])
+    print(f"   [route {run['route']} | {run['latency_s']} s | "
+          f"{run['tokens_in'] + run['tokens_out']} tokens | ${run['cost_usd']}]")

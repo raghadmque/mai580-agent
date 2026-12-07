@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.errors import GraphRecursionError
 from app.llm import model
+from langgraph.config import get_stream_writer
 
 MAX_STEPS = 8                  # safety cap: never run more than 8 steps per request
 STATS = {"tool_calls": 0}      # counted by the executor, read by the experiment
@@ -64,6 +65,7 @@ def make_executor(react_graph):
                                        for m in out["messages"])
         except GraphRecursionError:
             result = "This step stopped: the step budget ran out."
+            get_stream_writer()({"event": "step_budget_exhausted", "step": step})   # Stage 12
         return {"past_steps": [(step, result)]}
     return executor
 

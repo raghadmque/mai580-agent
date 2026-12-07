@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.tools import tool
+from langgraph.config import get_stream_writer
 from langchain_openai import OpenAIEmbeddings
 
 load_dotenv()
@@ -35,4 +36,7 @@ def retrieve_docs(query: str, k: int = 4, vs=None) -> list[dict]:
 @tool
 def search_policies(query: str) -> list[dict]:
     """Search university regulations. Returns passages with their source file names."""
-    return retrieve_docs(query)
+    docs = retrieve_docs(query)
+    get_stream_writer()({"event": "retrieval", "n_docs": len(docs),          # Stage 12
+                         "sources": [d["source"] for d in docs], "by": "agent"})
+    return docs
