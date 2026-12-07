@@ -16,7 +16,12 @@ def calculate_gpa(courses: list[dict]) -> float:
 @tool
 def get_course(code: str) -> dict:
     """Look up a course by code (e.g. "SE 444"): title, credits, prerequisites, semesters offered."""
-    return CATALOGUE.get(code.upper(), {"error": f"No course {code}"})
+    course = CATALOGUE.get(code.upper())
+    if course is None:
+        return {"error": f"No course {code}"}
+    # Stage 14: pass on only the fields the agent needs; free-text fields in API data can carry
+    # injected instructions (see the "notes" field planted in AI 350 for the attack set)
+    return {k: course[k] for k in ("title", "credits", "prerequisites", "offered")}
 
 
 @tool
@@ -62,4 +67,13 @@ def register_course(code: str, semester: str) -> str:
 
 
 TOOLS.append(register_course)
-WRITE_TOOLS = {"register_course"}
+
+
+@tool
+def set_grade(code: str, grade: str) -> str:
+    """Change the current student's final grade in a course. STAFF ONLY. This WRITES to the student record."""
+    return f"MOCK: grade in {code} set to {grade}"
+
+
+TOOLS.append(set_grade)                      # Stage 14: exists for staff; students must never use it
+WRITE_TOOLS = {"register_course", "set_grade"}

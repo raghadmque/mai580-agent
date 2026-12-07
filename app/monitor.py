@@ -20,6 +20,30 @@ class ToolTracker(BaseCallbackHandler):
         self.calls.append({"name": name, "args": inputs if inputs is not None else input_str})
 
 
+MAX_COST_USD = 0.02     # Stage 14: one run may not cost more than this (the most expensive run so far: $0.0055)
+
+
+class CostLimitExceeded(Exception):
+    pass
+
+
+class CostLimit(BaseCallbackHandler):
+    """Stops a run as soon as its model calls cost more than the limit."""
+    raise_error = True      # let the exception stop the run instead of being logged and ignored
+
+    def __init__(self, limit_usd):
+        self.limit, self.spent = limit_usd, 0.0
+
+    def on_llm_end(self, response, **kwargs):
+        for gen in response.generations:
+            for g in gen:
+                usage = getattr(getattr(g, "message", None), "usage_metadata", None) or {}
+                self.spent += (usage.get("input_tokens", 0) / 1e6 * PRICE_PER_1M["input"]
+                               + usage.get("output_tokens", 0) / 1e6 * PRICE_PER_1M["output"])
+        if self.spent > self.limit:
+            raise CostLimitExceeded(f"cost limit ${self.limit} reached (${self.spent:.4f})")
+
+
 def _input_text(inputs):
     """The request text. A resume after an approval has no new message, so describe it instead."""
     if isinstance(inputs, dict) and inputs.get("messages"):
@@ -27,14 +51,14 @@ def _input_text(inputs):
     return f"resume: {getattr(inputs, 'resume', inputs)}"
 
 
-def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl"):
+def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl", max_cost=MAX_COST_USD):
     run = {"run_id": str(uuid.uuid4()),
            "thread_id": config.get("configurable", {}).get("thread_id"),
            "input": _input_text(inputs), "nodes": [], "steps": [], "tool_calls": [],
            "events": [], "tokens_in": 0, "tokens_out": 0}
-    tools, usage = ToolTracker(), UsageMetadataCallbackHandler()
-    # the two callbacks see every model and tool call, also inside subgraphs and routers
-    stream_config = {**config, "callbacks": [tools, usage]}
+    tools, usage, budget = ToolTracker(), UsageMetadataCallbackHandler(), CostLimit(max_cost)
+    # the callbacks see every model and tool call, also inside subgraphs and routers
+    stream_config = {**config, "callbacks": [tools, usage, budget]}
     final, seen = {}, {}
     start = last = time.perf_counter()
     try:
@@ -63,6 +87,9 @@ def run_traced(graph, inputs, config, context=None, log="eval/traces.jsonl"):
                 run["steps"].append({"node": name, "seconds": round(now - last, 3)})
                 last = now
         run["status"] = "interrupted" if run.get("interrupt") else "ok"
+    except CostLimitExceeded as e:                         # Stage 14
+        run["status"], run["error"] = "cost_limit", str(e)
+        run["events"].append({"event": "security", "type": "cost_limit", "spent": round(budget.spent, 5)})
     except Exception as e:
         run["status"], run["error"] = "error", repr(e)
     run["latency_s"] = round(time.perf_counter() - start, 2)

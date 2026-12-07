@@ -9,6 +9,7 @@ from langgraph.graph.message import add_messages
 @dataclass
 class Context:
     user_id: str  # Stage 7: set by the app at login, never by the model
+    role: str = "student"   # Stage 14: decides which tools are allowed (student or staff)
 
 
 class State(TypedDict, total=False):
@@ -23,3 +24,4 @@ class State(TypedDict, total=False):
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9: (step, result) pairs done
     step_start: int                                              # Stage 9: where this request's steps begin
     complexity: str   # Stage 10: simple, predictable, or complex
+    safety_status: str   # Stage 14: ok, blocked, tool_denied, tool_limit, invalid_args

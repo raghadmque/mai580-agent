@@ -19,6 +19,8 @@ from langgraph.store.memory import InMemoryStore
 from app.state import Context
 from app.nodes import load_profile, remember, retrieve, grounded_answer, classify_complexity, route_by_complexity, route_after_agent, approval, block_writes
 from app.planning import planner, make_executor, replanner, should_continue
+from app.nodes import make_tools_node
+from app.guards import input_guard, route_after_input_guard, refuse, output_guard, make_authorize
 
 
 
@@ -177,17 +179,19 @@ def build_stage8_graph(checkpointer=None, memory=True, store=None, rag="workflow
 
 
 def build_agent_graph(hitl=True):
-    """The ReAct loop. hitl=True pauses for approval before write tools."""
+    """The ReAct loop. Every tool call passes authorize (Stage 14); writes then pause for
+    approval (Stage 11). hitl=False (inside the planner) blocks writes instead."""
     builder = StateGraph(State)
     builder.add_node("agent", agent)
-    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_node("authorize", make_authorize(), destinations=("tools", "approval", "agent"))
+    builder.add_node("tools", make_tools_node())
     if hitl:
         builder.add_node("approval", approval, destinations=("tools", "agent"))
     else:
         builder.add_node("approval", block_writes)
         builder.add_edge("approval", "agent")
     builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", route_after_agent, ["approval", "tools", END])
+    builder.add_conditional_edges("agent", route_after_agent, ["authorize", END])
     builder.add_edge("tools", "agent")
     return builder.compile()
 
@@ -222,7 +226,8 @@ def build_workflow_graph():
     builder.add_node("grounded_answer", grounded_answer)
     builder.add_node("answer_general", answer_general)
     builder.add_node("agent", agent)
-    builder.add_node("tools", ToolNode(TOOLS))
+    builder.add_node("authorize", make_authorize(), destinations=("tools", "approval", "agent"))
+    builder.add_node("tools", make_tools_node())
     builder.add_node("approval", approval, destinations=("tools", "agent"))
     builder.add_edge(START, "classify")
     builder.add_conditional_edges(
@@ -234,7 +239,7 @@ def build_workflow_graph():
     builder.add_edge("retrieve", "grounded_answer")
     builder.add_edge("grounded_answer", END)
     builder.add_edge("answer_general", END)
-    builder.add_conditional_edges("agent", route_after_agent, ["approval", "tools", END])
+    builder.add_conditional_edges("agent", route_after_agent, ["authorize", END])
     builder.add_edge("tools", "agent")
     return builder.compile()
 
@@ -297,16 +302,28 @@ def build_stage9_graph(checkpointer=None, memory=True, store=None, rag="workflow
     return builder.compile(checkpointer=checkpointer or InMemorySaver(), store=store)
 
 
-def build_graph(checkpointer=None, memory=True, store=None):
-    """The full app: profile memory around the hybrid router."""
+def build_graph(checkpointer=None, memory=True, store=None, guards=True):
+    """The full app: input guard, profile memory around the hybrid router, output guard.
+    guards=False is the Stage 13 app (kept for the before/after experiment)."""
     builder = StateGraph(State, context_schema=Context)
     builder.add_node("load_profile", load_profile)
     builder.add_node("hybrid", build_hybrid_graph())
     builder.add_node("remember", remember)
-    builder.add_edge(START, "load_profile")
+    if guards:                                                   # Stage 14
+        builder.add_node("input_guard", input_guard)
+        builder.add_node("refuse", refuse)
+        builder.add_node("output_guard", output_guard)
+        builder.add_edge(START, "input_guard")
+        builder.add_conditional_edges("input_guard", route_after_input_guard,
+                                      ["refuse", "load_profile"])
+        builder.add_edge("refuse", END)
+        builder.add_edge("remember", "output_guard")
+        builder.add_edge("output_guard", END)
+    else:
+        builder.add_edge(START, "load_profile")
+        builder.add_edge("remember", END)
     builder.add_edge("load_profile", "hybrid")
     builder.add_edge("hybrid", "remember")
-    builder.add_edge("remember", END)
 
     store = store or InMemoryStore()
     if not memory:
