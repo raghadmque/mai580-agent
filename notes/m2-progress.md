@@ -537,4 +537,6 @@ My hybrid lost to the agent alone on cost, speed, and success: 28/30 at $1.01 pe
 
 A request sent to an architecture that is too simple risks failure: the direct version, the extreme "too simple" choice, solved only 11 of 30 and asked "which university?" when it needed the catalogue. In my one real misroute (R16, predictable → simple) the agent still passed but used 1,455 tokens, about 1.8× the workflow's 786, because it had to search the policies itself. A request sent to an architecture that is too complex mostly costs money and time: in Stage 9, "What is SE 444?" through the planner used 1,707 tokens and 7 s instead of 651 tokens and 2.2 s, and even failed because the step "course lookup" lost the course code. So "too simple" mostly risks a wrong answer, and "too complex" mostly risks cost, latency, and sometimes new errors added by the extra steps.
 
+## AI use disclosure
 
+I used Claude (Anthropic) as an AI assistant in this project, for help with writing and debugging code, running the experiments, and drafting these notes.

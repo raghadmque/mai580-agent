@@ -28,3 +28,7 @@ Mean ± standard deviation over 3 runs of the 47-case test set.
 | hallucination (D treated as a passed prerequisite) | 3 |
 | should have refused | 3 |
 | incomplete answer (dropped one tool result) | 1 |
+
+## Judge agreement
+
+I graded 20 answers by hand. The judge agreed with me on 19 of 20 (95%).

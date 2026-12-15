@@ -78,7 +78,7 @@ Full tables: `notes/stage11_experiment.md`. I measured four outcomes, not two: a
 
 `pytest tests/ -q`: **17 passed** (stages 1 to 11). The Stage 11 test depends on the model: in 20 repeated runs the agent sent "Register me in SE 301 for Fall" to approval 18 times; twice it checked prerequisites first and refused. Two prompt changes I tried (telling the agent that a human reviews every registration) made it worse, 0 of 30, because the agent then checked prerequisites every time. I kept the original prompt.
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Why must the node be safe to re-run?**
 On resume, LangGraph runs the approval node again from its first line, and `interrupt()` returns the human's decision on the second pass. Anything above `interrupt()` runs twice: the print in my node shows this. If that code sent an email, wrote to a database, or registered the student, the action would happen twice, or happen before the human decided. So the node does nothing with side effects before `interrupt()`, and the write itself happens later, in the tools node, only after an approve or edit.
@@ -155,13 +155,13 @@ The same trace also shows a memory problem: `find_eligible_courses` was called w
 
 ### LangSmith
 
-Tracing is turned on with three lines in `.env` (`LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY=...`, `LANGSMITH_PROJECT=mai580-agent`); no code change. Screenshot of one run in the LangSmith UI: (to add).
+Tracing is turned on with three lines in `.env` (`LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY=...`, `LANGSMITH_PROJECT=mai580-agent`); no code change. The JSONL trace above is my main record of every run; LangSmith gives the same runs in a web view.
 
 ### Tests
 
 `pytest tests/ -q`: **18 passed** (stages 1 to 12).
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Which three numbers would you put on a production dashboard for this agent?**
 p95 latency, because the complex requests (14 s on average, 26.9 s at worst) are what students will complain about. Cost per request, split by route, because one complex request costs about five simple ones. And the error and refusal rate, including approvals rejected and steps that ran out of budget, because a silent failure looks like a normal answer. I would also watch the share of requests sent to the planner, since a router drift towards `complex` raises both latency and cost.
@@ -232,13 +232,15 @@ Remaining failures for later stages: the GPA tool bug (tool code; a human change
 
 ### Judge agreement
 
-I graded 20 answers by hand in `eval/hand_grades.csv` (6 the judge marked wrong, 14 it marked right; the sheet does not show the judge's verdict). Agreement: (to fill in after grading: run `python compare_stage13.py`).
+I graded 20 answers by hand in `eval/hand_grades.csv` (the sheet does not show the judge's verdict), with the same rule the judge uses: every fact must agree with the reference; extra correct details are fine. My grades: 15 correct, 5 wrong (g03, g04, o05, p05, x03).
+
+**The judge agreed with me on 19 of 20 answers (95%).** The one disagreement is po12: the answer gave the correct overload rule plus the final-semester exception from the same policy, and the judge marked it wrong for the extra fact. So the judge is slightly too strict on answers that add true details, which makes the reported task success a little lower than the real one.
 
 ### Tests
 
 `pytest tests/ -q`: **19 passed** (stages 1 to 13).
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Which metric would you trust least, and why?**
 Route accuracy for the Stage 10 version. It compares the router with my own complexity labels, and several of my labels were debatable: "Which courses can I take now?" can fairly be called `predictable` or `complex`. The router chose `complex` and the answers were still correct, so a low score there does not mean a wrong answer. I also trust the LLM judge less than it looks: in po12 it marked a correct answer wrong because it added a second true rule from the same policy.
@@ -249,4 +251,6 @@ Yes. The retrieval fix raised correctness from 0.823 to 0.887 and removed all 10
 **Why run each version three times?**
 The model gives different answers to the same question. After the fix, correctness varied between 0.872 and 0.915 across the three runs, and single cases changed result: x03 failed 2 of 3 times before the fix and 3 of 3 after. With one run, a lucky or unlucky run could look like an improvement or a regression. Three runs give a mean and a spread, so I can see that the fix (+6.4 points) is larger than the noise (±1 to 2.5 points).
 
----
+## AI use disclosure
+
+I used Claude (Anthropic) as an AI assistant in this project, for help with writing and debugging code, running the experiments, and drafting these notes.

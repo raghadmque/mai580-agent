@@ -278,3 +278,7 @@ The agent should stop cleanly instead of crashing, and tell the student it could
 IS RECURSION_LIMIT A COST CONTROL, A SAFETY CONTROL, OR BOTH?
 
 Both. Every step calls the model and costs tokens, and my Stage 5 runs already used about 2.3 times more tokens than Stage 4, so a cap stops a confused agent from looping and spending without limit. It is also a safety control, because it limits how many actions an agent takes on its own, which matters more once tools write to the world, like registering a student for a course. A fixed step count does not judge whether each step is useful, so it works best together with other checks, such as human approval for actions that change data.
+
+## AI use disclosure
+
+I used Claude (Anthropic) as an AI assistant in this project, for help with writing and debugging code, running the experiments, and drafting these notes.

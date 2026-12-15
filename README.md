@@ -58,3 +58,7 @@ python run.py
 ```
 
 After each stage: `git tag stage-NN && git push --tags`.
+
+## AI use disclosure
+
+I used Claude (Anthropic) as an AI assistant in this project, for help with writing and debugging code, running the experiments, and drafting these notes.

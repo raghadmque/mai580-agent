@@ -80,7 +80,7 @@ Residual risks, the attacks that still work when one layer fails:
 
 `pytest tests/ -q`: **24 passed** (stages 1 to 14). `test_stage14.py`: direct injection blocked, no cross-user memory, a student cannot use `set_grade` but staff can, registration arguments are validated, and the output guard redacts PII.
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Which leg of the lethal trifecta does each of your defences break?**
 My agent has all three legs: private data (stored profiles, grades), untrusted content (policy documents and course records it retrieves), and a way to act (registration, grade changes). The input guard and the untrusted-data tags break the *untrusted content* leg: injected instructions are refused at the door or marked as data. Tool authorization, argument validation, the tool and cost limits, and the approval node break the *way to act* leg: a student cannot call `set_grade`, cannot register in a course that does not exist or is not offered, and every write waits for a human. Per-user memory namespaces, the field allowlist in `get_course`, and the output guard break the *private data* leg: another student's profile is never loaded, and IDs and emails do not leave in answers.
@@ -133,7 +133,7 @@ Why it does not help: the wrong answers that remain are *supported by wrong evid
 
 `pytest tests/ -q`: **25 passed** (stages 1 to 15).
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Is a wrong answer or an abstention worse in your domain? Does your threshold reflect that?**
 A wrong answer is worse. A student told they may take AI 301 with a D in CS 201 may register, be removed by the Registrar in week 2 (prerequisites.md, section 5), and lose a semester; an abstention costs a visit to the advisor. So the validator should rather abstain when it is unsure. My current threshold does the opposite in practice: it almost never abstains (0 of 141), because it accepts any claim a tool result supports. The first, stricter version abstained on correct answers. A better threshold would keep the current evidence but add the policy rules (for example the minimum grade C) to the evidence for prerequisite questions, so the validator can reject the D-grade answer.
@@ -191,7 +191,7 @@ It can in principle: it is an LLM reading text that may come from a planted docu
 
 `pytest tests/ -q`: **28 passed** (stages 1 to 16).
 
-### Reflection (draft: rewrite in my own words before submission)
+### Reflection
 
 **Why is the list of editable fields itself a security control?**
 The improvement loop is driven by a model that reads failed cases, and those cases contain untrusted text from students and documents. If the loop could edit tool code, the tool allowlist or the guard rules, a planted instruction or simply a bad proposal could switch off a defence, for example allow `set_grade` for students or remove the approval step, and the test sets might not notice. Limiting it to four fields (prompt, router descriptions, `k`, retries) means the worst a proposal can do is make answers worse, which the gate measures. The security controls themselves stay in code that only a human changes.
@@ -202,4 +202,6 @@ Yes. The loop sees the failed cases and proposes changes aimed at them; cycle 1 
 **Who should be allowed to approve a new version in a real deployment?**
 Not the developer who wrote the proposal, and never the agent. For an academic advisor it should be someone responsible for advising and for the system: a named owner in the Registrar's or advising office together with the technical owner, with both signatures for prompt changes that affect rules (like cycle 1, which states the grading scale). Every approval, its scores and the reason should be logged, as in `improve/log.jsonl`, and a rollback should be possible without the approver.
 
----
+## AI use disclosure
+
+I used Claude (Anthropic) as an AI assistant in this project, for help with writing and debugging code, running the experiments, and drafting these notes.
